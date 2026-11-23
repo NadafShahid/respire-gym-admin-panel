@@ -1,7 +1,162 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { MapPin, Clock, Send, MessageCircle, CheckCircle2 } from 'lucide-react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { MapPin, Clock, Send, MessageCircle, CheckCircle2, ChevronDown, Check } from 'lucide-react';
 import { submitInquiryToFirestore } from '../services/firestoreService';
 import { useWebsiteContent } from '../context/WebsiteContentContext';
+
+// In-Place Constrained Dropdown that NEVER overflows mobile viewport
+function FormSelect({ label, value, onChange, options, placeholder }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    };
+    if (isOpen) {
+      document.addEventListener('mousedown', handleOutsideClick);
+      document.addEventListener('touchstart', handleOutsideClick);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('touchstart', handleOutsideClick);
+    };
+  }, [isOpen]);
+
+  const selectedOption = options.find((opt) => opt.value === value) || options[0];
+
+  return (
+    <div ref={containerRef} style={{ position: 'relative', width: '100%' }}>
+      {label && (
+        <label
+          style={{
+            display: 'block',
+            fontSize: '0.76rem',
+            fontWeight: 800,
+            color: '#334155',
+            marginBottom: '5px',
+            textTransform: 'uppercase',
+          }}
+        >
+          {label}
+        </label>
+      )}
+
+      {/* Select Box Trigger */}
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => setIsOpen(!isOpen)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setIsOpen(!isOpen);
+          }
+        }}
+        style={{
+          width: '100%',
+          padding: '12px 14px',
+          backgroundColor: '#F8FAFC',
+          border: isOpen ? '1.5px solid #00B84A' : '1.5px solid rgba(15, 23, 42, 0.12)',
+          borderRadius: '10px',
+          color: '#0F172A',
+          fontSize: '0.94rem',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          cursor: 'pointer',
+          userSelect: 'none',
+          boxSizing: 'border-box',
+          transition: 'all 0.2s ease',
+          boxShadow: isOpen ? '0 0 0 3px rgba(0, 184, 74, 0.12)' : 'none',
+        }}
+      >
+        <span
+          style={{
+            fontWeight: 600,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            paddingRight: '6px',
+            color: selectedOption ? '#0F172A' : '#94A3B8',
+          }}
+        >
+          {selectedOption ? selectedOption.label : placeholder || 'Select option'}
+        </span>
+        <ChevronDown
+          size={16}
+          color="#64748B"
+          style={{
+            flexShrink: 0,
+            transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+            transition: 'transform 0.2s ease',
+          }}
+        />
+      </div>
+
+      {/* In-Place Dropdown Menu (Strictly constrained inside width: 100%) */}
+      {isOpen && (
+        <div
+          style={{
+            position: 'absolute',
+            top: 'calc(100% + 4px)',
+            left: 0,
+            right: 0,
+            width: '100%',
+            maxWidth: '100%',
+            backgroundColor: '#FFFFFF',
+            border: '1.5px solid rgba(0, 184, 74, 0.28)',
+            borderRadius: '12px',
+            boxShadow: '0 12px 28px rgba(15, 23, 42, 0.14)',
+            zIndex: 100,
+            overflow: 'hidden',
+            maxHeight: '220px',
+            overflowY: 'auto',
+            boxSizing: 'border-box',
+          }}
+        >
+          {options.map((opt) => {
+            const isSelected = opt.value === value;
+            return (
+              <div
+                key={opt.value}
+                onClick={() => {
+                  onChange(opt.value);
+                  setIsOpen(false);
+                }}
+                style={{
+                  padding: '11px 14px',
+                  fontSize: '0.88rem',
+                  fontWeight: isSelected ? 800 : 600,
+                  color: isSelected ? '#008A38' : '#334155',
+                  backgroundColor: isSelected ? '#ECFDF3' : '#FFFFFF',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  transition: 'background-color 0.15s ease',
+                  borderBottom: '1px solid rgba(15, 23, 42, 0.04)',
+                }}
+                onMouseEnter={(e) => {
+                  if (!isSelected) e.currentTarget.style.backgroundColor = '#F1FBF5';
+                }}
+                onMouseLeave={(e) => {
+                  if (!isSelected) e.currentTarget.style.backgroundColor = '#FFFFFF';
+                }}
+              >
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {opt.label}
+                </span>
+                {isSelected && <Check size={15} color="#008A38" style={{ flexShrink: 0, marginLeft: '8px' }} />}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function Contact() {
   const { content } = useWebsiteContent();
@@ -113,21 +268,13 @@ export default function Contact() {
         </div>
 
         {/* Bottom 2-Column Grid: Timings & Policy + Direct Membership Inquiry Form */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-            gap: '28px',
-            alignItems: 'stretch',
-          }}
-        >
+        <div className="contact-grid">
           {/* Left: Official Gym Timings & Trial Rules Card */}
           <div
+            className="contact-card-left"
             style={{
               background: 'linear-gradient(145deg, #F4FBF7 0%, #EDF9F2 100%)',
               border: '1.5px solid rgba(0, 184, 74, 0.22)',
-              borderRadius: '24px',
-              padding: '32px',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
@@ -201,6 +348,162 @@ export default function Contact() {
                   • AC Will Be Shut Down Daily From 12PM To 4PM<br />
                   • All fees will be received strictly in advance & are non-refundable.
                 </div>
+
+                {/* Live Branch Locations (Google Maps) */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '4px' }}>
+                  <div
+                    style={{
+                      fontSize: '0.74rem',
+                      fontWeight: 800,
+                      color: '#008A38',
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.08em',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      paddingLeft: '2px',
+                    }}
+                  >
+                    <MapPin size={13} color="#008A38" />
+                    <span>Live Branch Locations (Google Maps)</span>
+                  </div>
+
+                  {/* Vishrambag Branch Live Location */}
+                  <a
+                    href="https://www.google.com/maps/search/?api=1&query=Respire+Fitness+R+City+Mall+Vishrambag+Sangli"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Google Maps Live Location"
+                    style={{
+                      backgroundColor: '#FFFFFF',
+                      borderRadius: '14px',
+                      padding: '12px 16px',
+                      border: '1.5px solid rgba(0, 184, 74, 0.22)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      textDecoration: 'none',
+                      transition: 'all 0.2s ease',
+                      boxShadow: '0 2px 8px rgba(0, 184, 74, 0.04)',
+                      cursor: 'pointer',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.borderColor = '#00B84A';
+                      e.currentTarget.style.transform = 'translateY(-2px)';
+                      e.currentTarget.style.boxShadow = '0 6px 16px rgba(0, 184, 74, 0.12)';
+                      const icon = e.currentTarget.querySelector('.loc-pin-btn');
+                      if (icon) {
+                        icon.style.backgroundColor = '#00B84A';
+                        icon.style.color = '#FFFFFF';
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.borderColor = 'rgba(0, 184, 74, 0.22)';
+                      e.currentTarget.style.transform = 'translateY(0)';
+                      e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 184, 74, 0.04)';
+                      const icon = e.currentTarget.querySelector('.loc-pin-btn');
+                      if (icon) {
+                        icon.style.backgroundColor = '#F0FDF4';
+                        icon.style.color = '#00B84A';
+                      }
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '0.92rem', marginBottom: '2px' }}>
+                        Vishrambag Branch
+                      </div>
+                      <div style={{ fontSize: '0.76rem', color: '#64748B' }}>
+                        7th Floor, R City Mall, Sangli
+                      </div>
+                    </div>
+                    <div
+                      className="loc-pin-btn"
+                      style={{
+                        width: '36px',
+                        height: '36px',
+                        borderRadius: '10px',
+                        backgroundColor: '#F0FDF4',
+                        border: '1.5px solid rgba(0, 184, 74, 0.25)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: '#00B84A',
+                        flexShrink: 0,
+                        transition: 'all 0.2s ease',
+                      }}
+                    >
+                      <MapPin size={19} />
+                    </div>
+                  </a>
+
+                  {/* Vijaynagar Branch Live Location */}
+                  <a
+                    href="https://www.google.com/maps/search/?api=1&query=Respire+Fitness+Krishna+Heights+Opp+KFC+Vijaynagar+Sangli"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Google Maps Live Location"
+                    style={{
+                      backgroundColor: '#FFFFFF',
+                      borderRadius: '14px',
+                      padding: '12px 16px',
+                      border: '1.5px solid rgba(23, 44, 131, 0.22)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      textDecoration: 'none',
+                      transition: 'all 0.2s ease',
+                      boxShadow: '0 2px 8px rgba(23, 44, 131, 0.04)',
+                      cursor: 'pointer',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.borderColor = '#172C83';
+                      e.currentTarget.style.transform = 'translateY(-2px)';
+                      e.currentTarget.style.boxShadow = '0 6px 16px rgba(23, 44, 131, 0.12)';
+                      const icon = e.currentTarget.querySelector('.loc-pin-btn-v');
+                      if (icon) {
+                        icon.style.backgroundColor = '#172C83';
+                        icon.style.color = '#FFFFFF';
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.borderColor = 'rgba(23, 44, 131, 0.22)';
+                      e.currentTarget.style.transform = 'translateY(0)';
+                      e.currentTarget.style.boxShadow = '0 2px 8px rgba(23, 44, 131, 0.04)';
+                      const icon = e.currentTarget.querySelector('.loc-pin-btn-v');
+                      if (icon) {
+                        icon.style.backgroundColor = '#EEF2FF';
+                        icon.style.color = '#172C83';
+                      }
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '0.92rem', marginBottom: '2px' }}>
+                        Vijaynagar Branch
+                      </div>
+                      <div style={{ fontSize: '0.76rem', color: '#64748B' }}>
+                        3rd Floor, Krishna Heights, Sangli
+                      </div>
+                    </div>
+                    <div
+                      className="loc-pin-btn-v"
+                      style={{
+                        width: '36px',
+                        height: '36px',
+                        borderRadius: '10px',
+                        backgroundColor: '#EEF2FF',
+                        border: '1.5px solid rgba(23, 44, 131, 0.25)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: '#172C83',
+                        flexShrink: 0,
+                        transition: 'all 0.2s ease',
+                      }}
+                    >
+                      <MapPin size={19} />
+                    </div>
+                  </a>
+                </div>
               </div>
             </div>
 
@@ -229,11 +532,10 @@ export default function Contact() {
 
           {/* Right: Clean White Direct Inquiry Form */}
           <div
+            className="contact-card-right"
             style={{
               backgroundColor: '#FFFFFF',
               border: '1.5px solid rgba(0, 184, 74, 0.18)',
-              borderRadius: '24px',
-              padding: '32px',
               boxShadow: '0 16px 40px rgba(15, 23, 42, 0.06)',
             }}
           >
@@ -281,7 +583,7 @@ export default function Contact() {
               </div>
             ) : (
               <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div className="contact-form-row">
                   <div>
                     <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 800, color: '#334155', marginBottom: '5px', textTransform: 'uppercase' }}>
                       Full Name *
@@ -294,12 +596,12 @@ export default function Contact() {
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       style={{
                         width: '100%',
-                        padding: '11px 14px',
+                        padding: '12px 14px',
                         backgroundColor: '#F8FAFC',
                         border: '1.5px solid rgba(15, 23, 42, 0.12)',
                         borderRadius: '10px',
                         color: '#0F172A',
-                        fontSize: '0.9rem',
+                        fontSize: '0.94rem',
                         outline: 'none',
                       }}
                     />
@@ -316,93 +618,49 @@ export default function Contact() {
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                       style={{
                         width: '100%',
-                        padding: '11px 14px',
+                        padding: '12px 14px',
                         backgroundColor: '#F8FAFC',
                         border: '1.5px solid rgba(15, 23, 42, 0.12)',
                         borderRadius: '10px',
                         color: '#0F172A',
-                        fontSize: '0.9rem',
+                        fontSize: '0.94rem',
                         outline: 'none',
                       }}
                     />
                   </div>
                 </div>
 
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 800, color: '#334155', marginBottom: '5px', textTransform: 'uppercase' }}>
-                    Preferred Branch *
-                  </label>
-                  <select
-                    name="branch"
-                    value={formData.branch}
-                    onChange={(e) => setFormData({ ...formData, branch: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '11px 14px',
-                      backgroundColor: '#F8FAFC',
-                      border: '1.5px solid rgba(15, 23, 42, 0.12)',
-                      borderRadius: '10px',
-                      color: '#0F172A',
-                      fontSize: '0.9rem',
-                      outline: 'none',
-                    }}
-                  >
-                    <option value="Respire Vishrambag Branch">Respire Vishrambag Branch (R City Mall, Opp. Safa Bakery)</option>
-                    <option value="Respire Vijaynagar Branch">Respire Vijaynagar Branch (Krishna Heights, Opp. KFC)</option>
-                  </select>
-                </div>
+                <FormSelect
+                  label="Preferred Branch *"
+                  value={formData.branch}
+                  onChange={(val) => setFormData({ ...formData, branch: val })}
+                  options={[
+                    { value: 'Respire Vishrambag Branch', label: 'Vishrambag Branch (R City Mall)' },
+                    { value: 'Respire Vijaynagar Branch', label: 'Vijaynagar Branch (Krishna Heights)' },
+                  ]}
+                />
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 800, color: '#334155', marginBottom: '5px', textTransform: 'uppercase' }}>
-                      Service of Interest
-                    </label>
-                    <select
-                      id="preferredService"
-                      value={formData.service}
-                      onChange={(e) => setFormData({ ...formData, service: e.target.value })}
-                      style={{
-                        width: '100%',
-                        padding: '11px 12px',
-                        backgroundColor: '#F8FAFC',
-                        border: '1.5px solid rgba(15, 23, 42, 0.12)',
-                        borderRadius: '10px',
-                        color: '#0F172A',
-                        fontSize: '0.88rem',
-                        outline: 'none',
-                      }}
-                    >
-                      {servicesList.map((serviceName, idx) => (
-                        <option key={idx} value={serviceName}>
-                          {serviceName}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                <div className="contact-form-row">
+                  <FormSelect
+                    label="Service of Interest"
+                    value={formData.service}
+                    onChange={(val) => setFormData({ ...formData, service: val })}
+                    options={servicesList.map((serviceName) => ({
+                      value: serviceName,
+                      label: serviceName,
+                    }))}
+                  />
 
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 800, color: '#334155', marginBottom: '5px', textTransform: 'uppercase' }}>
-                      Experience Level
-                    </label>
-                    <select
-                      value={formData.program}
-                      onChange={(e) => setFormData({ ...formData, program: e.target.value })}
-                      style={{
-                        width: '100%',
-                        padding: '11px 12px',
-                        backgroundColor: '#F8FAFC',
-                        border: '1.5px solid rgba(15, 23, 42, 0.12)',
-                        borderRadius: '10px',
-                        color: '#0F172A',
-                        fontSize: '0.88rem',
-                        outline: 'none',
-                      }}
-                    >
-                      <option value="Beginner">Beginner Level</option>
-                      <option value="Intermediate">Intermediate Level</option>
-                      <option value="Advanced">Advanced / Athlete</option>
-                    </select>
-                  </div>
+                  <FormSelect
+                    label="Experience Level"
+                    value={formData.program}
+                    onChange={(val) => setFormData({ ...formData, program: val })}
+                    options={[
+                      { value: 'Beginner', label: 'Beginner Level' },
+                      { value: 'Intermediate', label: 'Intermediate Level' },
+                      { value: 'Advanced', label: 'Advanced / Athlete' },
+                    ]}
+                  />
                 </div>
 
                 <div>

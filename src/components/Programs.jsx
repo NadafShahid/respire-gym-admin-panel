@@ -140,15 +140,7 @@ export default function Programs() {
         </div>
 
         {/* Tab Controls */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'center',
-            gap: '12px',
-            marginBottom: '40px',
-            flexWrap: 'wrap',
-          }}
-        >
+        <div className="programs-tab-container">
           {Object.keys(allPrograms).map((key) => {
             const prog = allPrograms[key];
             const isActive = activeTab === key;
@@ -157,15 +149,8 @@ export default function Programs() {
               <button
                 key={key}
                 onClick={() => setActiveTab(key)}
+                className="programs-tab-btn"
                 style={{
-                  padding: '12px 30px',
-                  borderRadius: '999px',
-                  fontSize: '0.94rem',
-                  fontWeight: 800,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.05em',
-                  cursor: 'pointer',
-                  transition: 'all 0.25s ease',
                   background: isActive ? 'linear-gradient(135deg, #00D256 0%, #008A37 100%)' : '#FFFFFF',
                   color: isActive ? '#FFFFFF' : '#334155',
                   border: isActive ? '1.5px solid #00B84A' : '1.5px solid rgba(15, 23, 42, 0.12)',

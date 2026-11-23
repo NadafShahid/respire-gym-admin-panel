@@ -403,6 +403,7 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
     <div>
       {/* Header Row */}
       <div
+        className="tab-header-row"
         style={{
           display: 'flex',
           flexWrap: 'wrap',
@@ -413,14 +414,21 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
         }}
       >
         <div>
-          <h2 style={{ fontSize: '1.55rem', fontWeight: 900, color: '#0F172A', marginBottom: '4px' }}>
+          <h2
+            className="tab-header-title"
+            style={{ fontSize: '1.55rem', fontWeight: 900, color: '#0F172A', marginBottom: '4px' }}
+          >
             Member Management
           </h2>
           <p style={{ fontSize: '0.88rem', color: '#64748B' }}>
             Add new members, edit records, view full profiles, or deactivate accounts.
           </p>
         </div>
-        <button onClick={openAddModal} className="btn btn-primary btn-sm" style={{ borderRadius: '10px' }}>
+        <button
+          onClick={openAddModal}
+          className="btn btn-primary btn-sm tab-header-btn"
+          style={{ borderRadius: '10px' }}
+        >
           <UserPlus size={16} />
           <span>Add New Member</span>
         </button>
@@ -428,6 +436,7 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
 
       {/* Search & Filter Toolbar */}
       <div
+        className="admin-toolbar"
         style={{
           backgroundColor: '#FFFFFF',
           border: '1px solid #E2E8F0',
@@ -441,7 +450,7 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
           gap: '14px',
         }}
       >
-        <div style={{ position: 'relative', flex: '1 1 260px', maxWidth: '380px' }}>
+        <div className="admin-search-wrapper" style={{ position: 'relative', flex: '1 1 260px', maxWidth: '380px' }}>
           <Search size={16} color="#94A3B8" style={{ position: 'absolute', left: '13px', top: '50%', transform: 'translateY(-50%)' }} />
           <input
             type="text"
@@ -461,13 +470,14 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
           />
         </div>
 
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <div className="admin-filter-pills" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           {['All', 'Active', 'Expiring Soon', 'Deactivated'].map((tab) => {
             const active = statusFilter === tab;
             return (
               <button
                 key={tab}
                 onClick={() => setStatusFilter(tab)}
+                className="admin-filter-pill"
                 style={{
                   padding: '8px 14px',
                   borderRadius: '9px',
@@ -496,7 +506,7 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
           boxShadow: '0 6px 20px rgba(15, 23, 42, 0.04)',
         }}
       >
-        <div style={{ overflowX: 'auto' }}>
+        <div className="admin-table-container" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '820px' }}>
             <thead>
               <tr style={{ backgroundColor: '#F4FBF7', borderBottom: '1px solid #E2E8F0', textAlign: 'left' }}>
@@ -807,7 +817,7 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
                   </select>
                 </div>
               )}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="admin-form-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 800, color: '#475569', marginBottom: '5px' }}>FULL NAME *</label>
                   <input
@@ -830,7 +840,7 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 0.8fr 0.6fr', gap: '12px' }}>
+              <div className="admin-form-grid-3" style={{ display: 'grid', gridTemplateColumns: '1.4fr 0.8fr 0.6fr', gap: '12px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 800, color: '#475569', marginBottom: '5px' }}>EMAIL</label>
                   <input
@@ -866,7 +876,7 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="admin-form-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 800, color: '#475569', marginBottom: '5px' }}>
                     MEMBERSHIP PLAN ({form.branchId === 'branch2' ? 'Vijaynagar' : 'Vishrambag'}) *
@@ -902,7 +912,7 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
+              <div className="admin-form-grid-3" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 800, color: '#475569', marginBottom: '5px' }}>JOIN DATE</label>
                   <input
@@ -946,7 +956,7 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
               </div>
 
               {/* SIDE-BY-SIDE 1fr 1fr: EXACT SAME EQUAL WIDTH & HEIGHT (minWidth: 0) */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', alignItems: 'start' }}>
+              <div className="admin-form-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', alignItems: 'start' }}>
                 {/* 1. Add-on Services (Left) */}
                 <div ref={addonDropdownRef} style={{ position: 'relative', minWidth: 0 }}>
                   <label
@@ -1298,7 +1308,7 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
                 )}
 
               {/* Body Metrics */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
+              <div className="admin-form-grid-3" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 800, color: '#475569', marginBottom: '4px' }}>WEIGHT</label>
                   <input
@@ -1417,7 +1427,7 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
             </div>
 
             <div style={{ padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: '16px', flex: 1, overflowY: 'auto' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="admin-form-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div style={{ backgroundColor: '#F8FAFC', padding: '12px 14px', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
                   <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '5px' }}>
                     <Phone size={12} color="#00B84A" /> Phone

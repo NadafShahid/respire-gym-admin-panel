@@ -79,6 +79,21 @@ body::-webkit-scrollbar,
   height: 0;
 }
 
+/* Remove number input spin buttons / up-down stepper arrows globally */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button,
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none !important;
+  margin: 0 !important;
+  display: none !important;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield !important;
+  appearance: textfield !important;
+}
+
 /* Smooth Infinite Top Bar Marquee Animation */
 @keyframes respireMarquee {
   0% {
@@ -358,3 +373,356 @@ button {
   from { opacity: 0; transform: scale(0.95) translateY(10px); }
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
+
+/* ==========================================================================
+   ADMIN DASHBOARD RESPONSIVE & MOBILE DESIGN SYSTEM
+   ========================================================================== */
+
+.admin-header {
+  transition: padding 0.2s ease;
+}
+
+.branch-label-mobile {
+  display: none;
+}
+.branch-label-desktop {
+  display: inline;
+}
+.delete-text-mobile {
+  display: none;
+}
+
+@media (max-width: 991px) {
+  .admin-desktop-sidebar {
+    display: none !important;
+  }
+  .admin-mobile-toggle {
+    display: flex !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-header {
+    padding: 12px 14px !important;
+    gap: 10px !important;
+  }
+  .admin-header-right {
+    width: 100% !important;
+  }
+  .admin-main-container {
+    padding: 16px 14px 60px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Branch Switcher Segmented Control */
+  .admin-branch-switcher {
+    width: 100% !important;
+    display: flex !important;
+    gap: 4px !important;
+    padding: 3px !important;
+  }
+  .admin-branch-switcher .branch-pill {
+    flex: 1 1 0 !important;
+    padding: 8px 4px !important;
+    font-size: 0.78rem !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .branch-label-desktop {
+    display: none !important;
+  }
+  .branch-label-mobile {
+    display: inline !important;
+  }
+
+  /* Tab Header */
+  .tab-header-row {
+    margin-bottom: 16px !important;
+    gap: 12px !important;
+  }
+  .tab-header-title {
+    font-size: 1.32rem !important;
+  }
+  .tab-header-btn {
+    width: 100% !important;
+    justify-content: center !important;
+    padding: 11px 18px !important;
+  }
+
+  /* Toolbar & Search */
+  .admin-toolbar {
+    padding: 12px !important;
+    gap: 10px !important;
+  }
+  .admin-search-wrapper {
+    max-width: 100% !important;
+    width: 100% !important;
+    flex: 1 1 100% !important;
+  }
+  .admin-filter-pills {
+    width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    flex-wrap: nowrap !important;
+    padding-bottom: 4px !important;
+    gap: 6px !important;
+  }
+  .admin-filter-pill {
+    flex-shrink: 0 !important;
+    padding: 7px 12px !important;
+    font-size: 0.78rem !important;
+  }
+
+  /* Trainer Cards */
+  .trainer-card {
+    padding: 16px 14px !important;
+    border-radius: 16px !important;
+    max-width: 100% !important;
+  }
+  .trainer-schedule-row {
+    flex-wrap: wrap !important;
+    gap: 4px 8px !important;
+  }
+
+  /* Modal Form Grids */
+  .admin-form-grid-2,
+  .admin-form-grid-3 {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Action buttons inside trainer cards */
+  .trainer-card-actions {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+  }
+  .trainer-card-actions .btn-action,
+  .trainer-card-actions .btn-action-delete {
+    padding: 9px 8px !important;
+    font-size: 0.76rem !important;
+    min-height: 38px !important;
+  }
+  .delete-text-mobile {
+    display: inline !important;
+    font-size: 0.76rem !important;
+    font-weight: 800 !important;
+  }
+}
+
+@media (max-width: 540px) {
+  .membership-branch-switcher {
+    width: 100% !important;
+    max-width: 440px !important;
+  }
+  .membership-branch-switcher button {
+    flex: 1 1 0 !important;
+    justify-content: center !important;
+    padding: 8px 6px !important;
+    font-size: 0.78rem !important;
+    gap: 6px !important;
+  }
+}
+
+/* Workout Programs Tier Switcher */
+.programs-tab-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 40px;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 6px 4px 14px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.programs-tab-container::-webkit-scrollbar {
+  display: none;
+}
+
+.programs-tab-btn {
+  padding: 12px 28px;
+  border-radius: 9999px;
+  font-size: 0.94rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .programs-tab-container {
+    gap: 8px;
+    margin-bottom: 24px;
+    padding: 4px 2px 10px;
+  }
+  .programs-tab-btn {
+    padding: 9px 16px !important;
+    font-size: 0.8rem !important;
+    letter-spacing: 0.03em !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .programs-tab-container {
+    gap: 6px;
+    padding: 4px 0 8px;
+  }
+  .programs-tab-btn {
+    padding: 8px 12px !important;
+    font-size: 0.74rem !important;
+    letter-spacing: 0.02em !important;
+  }
+}
+
+/* Contact Section Mobile Responsive Overhaul */
+.contact-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  align-items: stretch;
+}
+
+.contact-card-left,
+.contact-card-right {
+  border-radius: 24px;
+  padding: 32px;
+}
+
+.contact-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .contact-grid {
+    grid-template-columns: 1fr !important;
+    gap: 22px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .contact-card-left,
+  .contact-card-right {
+    padding: 22px 16px !important;
+    border-radius: 20px !important;
+  }
+
+  .contact-form-row {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+
+  /* Prevent mobile Safari auto-zoom on form inputs */
+  .contact-card-right input,
+  .contact-card-right select,
+  .contact-card-right textarea {
+    font-size: 16px !important;
+  }
+
+  .floating-whatsapp-btn {
+    bottom: 16px !important;
+    right: 16px !important;
+    width: 48px !important;
+    height: 48px !important;
+  }
+  .floating-whatsapp-btn svg {
+    width: 26px !important;
+    height: 26px !important;
+  }
+}
+
+/* Plans & Renewals Tab Desktop Table vs Mobile Cards */
+.plans-table-desktop,
+.renewals-table-desktop {
+  display: block;
+}
+.plans-cards-mobile,
+.renewals-cards-mobile {
+  display: none;
+}
+
+.plans-filter-full-label,
+.renewals-filter-full-label {
+  display: inline;
+}
+.plans-filter-short-label,
+.renewals-filter-short-label {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .plans-table-desktop,
+  .renewals-table-desktop {
+    display: none !important;
+  }
+  .plans-cards-mobile,
+  .renewals-cards-mobile {
+    display: block !important;
+  }
+  .desktop-only-text {
+    display: none !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .renewals-section-card {
+    padding: 16px 12px !important;
+    border-radius: 16px !important;
+  }
+  .plans-branch-filter-bar {
+    padding: 8px 10px !important;
+  }
+  .plans-filter-label {
+    display: none !important;
+  }
+  .plans-filter-pills-group,
+  .renewals-filter-tabs-group {
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 6px !important;
+  }
+  .plans-filter-pill-btn,
+  .renewals-filter-tab-btn {
+    width: 100% !important;
+    padding: 7px 4px !important;
+    font-size: 0.72rem !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+  }
+  .plans-filter-full-label,
+  .renewals-filter-full-label {
+    display: none !important;
+  }
+  .plans-filter-short-label,
+  .renewals-filter-short-label {
+    display: inline !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .plans-filter-pill-btn,
+  .renewals-filter-tab-btn {
+    padding: 6px 2px !important;
+    font-size: 0.68rem !important;
+  }
+}
+
+
+
+

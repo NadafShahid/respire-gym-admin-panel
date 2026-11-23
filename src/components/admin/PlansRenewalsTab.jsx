@@ -457,6 +457,7 @@ export default function PlansRenewalsTab({ plans, setPlans, members, setMembers,
       {/* SECTION 1: OFFICIAL MEMBERSHIP FEE STRUCTURE MANAGER (ADD / EDIT / DELETE) */}
       <div>
         <div
+          className="tab-header-row"
           style={{
             display: 'flex',
             flexWrap: 'wrap',
@@ -467,7 +468,10 @@ export default function PlansRenewalsTab({ plans, setPlans, members, setMembers,
           }}
         >
           <div>
-            <h2 style={{ fontSize: '1.55rem', fontWeight: 900, color: '#0F172A', marginBottom: '4px' }}>
+            <h2
+              className="tab-header-title"
+              style={{ fontSize: '1.55rem', fontWeight: 900, color: '#0F172A', marginBottom: '4px' }}
+            >
               Membership Fee Structure & Renewals
             </h2>
             <p style={{ fontSize: '0.88rem', color: '#64748B' }}>
@@ -477,7 +481,11 @@ export default function PlansRenewalsTab({ plans, setPlans, members, setMembers,
             </p>
           </div>
           {isSuperAdmin && (
-            <button onClick={openAddPlan} className="btn btn-primary btn-sm" style={{ borderRadius: '10px' }}>
+            <button
+              onClick={openAddPlan}
+              className="btn btn-primary btn-sm tab-header-btn"
+              style={{ borderRadius: '10px' }}
+            >
               <Plus size={16} />
               <span>Add New Plan</span>
             </button>
@@ -498,18 +506,20 @@ export default function PlansRenewalsTab({ plans, setPlans, members, setMembers,
           <div
             style={{
               background: 'linear-gradient(135deg, #00C952 0%, #008A37 100%)',
-              padding: '16px 22px',
+              padding: '14px 18px',
               color: '#FFFFFF',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
               flexWrap: 'wrap',
-              gap: '10px',
+              gap: '8px',
             }}
           >
             <div>
-              <div style={{ fontSize: '1.08rem', fontWeight: 900 }}>RESPIRE FITNESS — Membership Fee Structure</div>
-              <div style={{ fontSize: '0.76rem', color: '#D1FAE5', fontWeight: 600 }}>
+              <div style={{ fontSize: '1.05rem', fontWeight: 900, lineHeight: 1.3 }}>
+                <span className="desktop-only-text">RESPIRE FITNESS — </span>Membership Fee Structure
+              </div>
+              <div style={{ fontSize: '0.74rem', color: '#D1FAE5', fontWeight: 600, marginTop: '2px' }}>
                 {isSuperAdmin
                   ? 'Live pricing table synced with your website • Edit, Delete, or Add tiers anytime'
                   : 'Live pricing table synced with website • View-only mode for Branch Managers'}
@@ -519,67 +529,92 @@ export default function PlansRenewalsTab({ plans, setPlans, members, setMembers,
 
           {/* Branch Filter Tabs for Plans */}
           <div
+            className="plans-branch-filter-bar"
             style={{
-              padding: '10px 20px',
+              padding: '10px 16px',
               backgroundColor: '#F8FAFC',
               borderBottom: '1px solid #E2E8F0',
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
-              flexWrap: 'wrap',
             }}
           >
-            <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', marginRight: '6px' }}>
+            <span
+              className="plans-filter-label"
+              style={{
+                fontSize: '0.74rem',
+                fontWeight: 800,
+                color: '#64748B',
+                textTransform: 'uppercase',
+                marginRight: '4px',
+                whiteSpace: 'nowrap',
+              }}
+            >
               Filter By Branch:
             </span>
-            <button
-              onClick={() => setPlanBranchFilter('all')}
-              style={{
-                padding: '5px 12px',
-                borderRadius: '999px',
-                border: 'none',
-                cursor: 'pointer',
-                fontSize: '0.76rem',
-                fontWeight: 800,
-                backgroundColor: planBranchFilter === 'all' ? '#0F172A' : '#E2E8F0',
-                color: planBranchFilter === 'all' ? '#FFFFFF' : '#475569',
-              }}
-            >
-              All Branches ({plans.length})
-            </button>
-            <button
-              onClick={() => setPlanBranchFilter('vishrambag')}
-              style={{
-                padding: '5px 12px',
-                borderRadius: '999px',
-                border: 'none',
-                cursor: 'pointer',
-                fontSize: '0.76rem',
-                fontWeight: 800,
-                backgroundColor: planBranchFilter === 'vishrambag' ? '#008A38' : '#E2E8F0',
-                color: planBranchFilter === 'vishrambag' ? '#FFFFFF' : '#475569',
-              }}
-            >
-              Vishrambag ({plans.filter((p) => p.branchId === 'vishrambag' || !p.branchId).length})
-            </button>
-            <button
-              onClick={() => setPlanBranchFilter('branch2')}
-              style={{
-                padding: '5px 12px',
-                borderRadius: '999px',
-                border: 'none',
-                cursor: 'pointer',
-                fontSize: '0.76rem',
-                fontWeight: 800,
-                backgroundColor: planBranchFilter === 'branch2' ? '#172C83' : '#E2E8F0',
-                color: planBranchFilter === 'branch2' ? '#FFFFFF' : '#475569',
-              }}
-            >
-              Vijaynagar ({plans.filter((p) => p.branchId === 'branch2' || p.branchId === 'vijaynagar').length})
-            </button>
+            <div className="plans-filter-pills-group" style={{ display: 'flex', gap: '6px', flex: 1 }}>
+              <button
+                onClick={() => setPlanBranchFilter('all')}
+                className="plans-filter-pill-btn"
+                style={{
+                  padding: '6px 14px',
+                  borderRadius: '999px',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontSize: '0.76rem',
+                  fontWeight: 800,
+                  backgroundColor: planBranchFilter === 'all' ? '#0F172A' : '#E2E8F0',
+                  color: planBranchFilter === 'all' ? '#FFFFFF' : '#475569',
+                  textAlign: 'center',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                <span className="plans-filter-full-label">All Branches ({plans.length})</span>
+                <span className="plans-filter-short-label">All ({plans.length})</span>
+              </button>
+              <button
+                onClick={() => setPlanBranchFilter('vishrambag')}
+                className="plans-filter-pill-btn"
+                style={{
+                  padding: '6px 14px',
+                  borderRadius: '999px',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontSize: '0.76rem',
+                  fontWeight: 800,
+                  backgroundColor: planBranchFilter === 'vishrambag' ? '#008A38' : '#E2E8F0',
+                  color: planBranchFilter === 'vishrambag' ? '#FFFFFF' : '#475569',
+                  textAlign: 'center',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                <span className="plans-filter-full-label">Vishrambag ({plans.filter((p) => p.branchId === 'vishrambag' || !p.branchId).length})</span>
+                <span className="plans-filter-short-label">Vishrambag ({plans.filter((p) => p.branchId === 'vishrambag' || !p.branchId).length})</span>
+              </button>
+              <button
+                onClick={() => setPlanBranchFilter('branch2')}
+                className="plans-filter-pill-btn"
+                style={{
+                  padding: '6px 14px',
+                  borderRadius: '999px',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontSize: '0.76rem',
+                  fontWeight: 800,
+                  backgroundColor: planBranchFilter === 'branch2' ? '#172C83' : '#E2E8F0',
+                  color: planBranchFilter === 'branch2' ? '#FFFFFF' : '#475569',
+                  textAlign: 'center',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                <span className="plans-filter-full-label">Vijaynagar ({plans.filter((p) => p.branchId === 'branch2' || p.branchId === 'vijaynagar').length})</span>
+                <span className="plans-filter-short-label">Vijaynagar ({plans.filter((p) => p.branchId === 'branch2' || p.branchId === 'vijaynagar').length})</span>
+              </button>
+            </div>
           </div>
 
-          <div style={{ overflowX: 'auto' }}>
+          {/* Desktop Table View */}
+          <div className="plans-table-desktop admin-table-container" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '640px' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F4FBF7', borderBottom: '1px solid #E2E8F0', textAlign: 'left' }}>
@@ -594,7 +629,15 @@ export default function PlansRenewalsTab({ plans, setPlans, members, setMembers,
                 </tr>
               </thead>
               <tbody>
-                {plans.length === 0 ? (
+                {plans
+                  .filter((plan) => {
+                    if (planBranchFilter === 'all') return true;
+                    if (planBranchFilter === 'branch2') {
+                      return plan.branchId === 'branch2' || plan.branchId === 'vijaynagar';
+                    }
+                    return plan.branchId === 'vishrambag' || !plan.branchId;
+                  })
+                  .length === 0 ? (
                   <tr>
                     <td colSpan={isSuperAdmin ? 6 : 5} style={{ padding: '28px', textAlign: 'center', color: '#64748B' }}>
                       {isSuperAdmin ? 'No plans added yet. Click "Add New Plan" to create one.' : 'No plans registered yet.'}
@@ -758,6 +801,151 @@ export default function PlansRenewalsTab({ plans, setPlans, members, setMembers,
             </table>
           </div>
 
+          {/* Mobile Clean Plans List (Compact & Non-Cluttered) */}
+          <div className="plans-cards-mobile">
+            {plans
+              .filter((plan) => {
+                if (planBranchFilter === 'all') return true;
+                if (planBranchFilter === 'branch2') {
+                  return plan.branchId === 'branch2' || plan.branchId === 'vijaynagar';
+                }
+                return plan.branchId === 'vishrambag' || !plan.branchId;
+              })
+              .length === 0 ? (
+              <div style={{ padding: '24px', textAlign: 'center', color: '#64748B', fontSize: '0.88rem' }}>
+                {isSuperAdmin ? 'No plans added yet. Click "Add New Plan" to create one.' : 'No plans registered yet.'}
+              </div>
+            ) : (
+              plans
+                .filter((plan) => {
+                  if (planBranchFilter === 'all') return true;
+                  if (planBranchFilter === 'branch2') {
+                    return plan.branchId === 'branch2' || plan.branchId === 'vijaynagar';
+                  }
+                  return plan.branchId === 'vishrambag' || !plan.branchId;
+                })
+                .map((plan) => {
+                const isVijaynagar = plan.branchId === 'branch2' || plan.branchId === 'vijaynagar';
+                const durationText =
+                  plan.durationLabel ||
+                  (plan.durationMonths === 12
+                    ? '1 Year'
+                    : plan.durationMonths < 1
+                    ? '1 Day'
+                    : `${plan.durationMonths} ${plan.durationMonths === 1 ? 'Month' : 'Months'}`);
+
+                return (
+                  <div
+                    key={plan.id}
+                    style={{
+                      padding: '16px',
+                      borderBottom: '1px solid #F1F5F9',
+                      backgroundColor: '#FFFFFF',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '10px',
+                    }}
+                  >
+                    {/* Line 1: Full Plan Name & Price (Zero Truncation!) */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flexWrap: 'wrap' }}>
+                        <span style={{ fontWeight: 800, fontSize: '0.98rem', color: '#0F172A', letterSpacing: '-0.01em' }}>
+                          {plan.name || durationText}
+                        </span>
+                        {plan.isPopular && (
+                          <span
+                            style={{
+                              padding: '2px 7px',
+                              borderRadius: '999px',
+                              backgroundColor: '#EEF2FF',
+                              color: '#172C83',
+                              fontSize: '0.64rem',
+                              fontWeight: 800,
+                              flexShrink: 0,
+                              border: '1px solid #C7D2FE',
+                            }}
+                          >
+                            POPULAR
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ fontWeight: 900, fontSize: '1.18rem', color: '#008A38', flexShrink: 0, letterSpacing: '-0.02em' }}>
+                        ₹{Number(plan.price).toLocaleString('en-IN')}/-
+                      </div>
+                    </div>
+
+                    {/* Line 2: Badges on Left, Clean Action Icons on Right */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <span
+                          style={{
+                            padding: '3px 8px',
+                            borderRadius: '999px',
+                            fontSize: '0.7rem',
+                            fontWeight: 800,
+                            backgroundColor: isVijaynagar ? '#EEF2FF' : '#ECFDF3',
+                            color: isVijaynagar ? '#172C83' : '#008A38',
+                            border: isVijaynagar ? '1px solid #C7D2FE' : '1px solid #A7F3D0',
+                          }}
+                        >
+                          {isVijaynagar ? 'Vijaynagar' : 'Vishrambag'}
+                        </span>
+                        <span style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: 600 }}>
+                          {durationText}
+                        </span>
+                      </div>
+
+                      {isSuperAdmin && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                          <button
+                            onClick={() => openEditPlan(plan)}
+                            title="Edit Plan"
+                            aria-label="Edit Plan"
+                            style={{
+                              width: '32px',
+                              height: '32px',
+                              borderRadius: '8px',
+                              backgroundColor: '#ECFDF3',
+                              color: '#008A38',
+                              border: '1px solid rgba(0, 184, 74, 0.25)',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              cursor: 'pointer',
+                              padding: 0,
+                            }}
+                          >
+                            <Edit3 size={14} />
+                          </button>
+                          <button
+                            onClick={() => handleDeletePlan(plan)}
+                            title="Delete Plan"
+                            aria-label="Delete Plan"
+                            style={{
+                              width: '32px',
+                              height: '32px',
+                              borderRadius: '8px',
+                              backgroundColor: '#FEF2F2',
+                              color: '#DC2626',
+                              border: '1px solid #FECACA',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              cursor: 'pointer',
+                              padding: 0,
+                            }}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
           {/* Official Standee Terms Footer Inside Table Card */}
           <div style={{ backgroundColor: '#F8FCFA', borderTop: '1px solid #E2E8F0', padding: '16px 22px' }}>
             <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#008A38', textTransform: 'uppercase', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -824,7 +1012,7 @@ export default function PlansRenewalsTab({ plans, setPlans, members, setMembers,
           style={{
             padding: '22px',
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
             gap: '20px',
           }}
         >
@@ -872,7 +1060,7 @@ export default function PlansRenewalsTab({ plans, setPlans, members, setMembers,
                       {cat.badge}
                     </span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', color: '#334155', fontWeight: 600 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px', fontSize: '0.84rem', color: '#334155', fontWeight: 600 }}>
                     <span>• Alternate Days: <strong>₹{(cat.alternatePrice || 0).toLocaleString('en-IN')}/-</strong></span>
                     <span>• Daily Training: <strong>₹{(cat.dailyPrice || 0).toLocaleString('en-IN')}/-</strong></span>
                   </div>
@@ -925,7 +1113,7 @@ export default function PlansRenewalsTab({ plans, setPlans, members, setMembers,
                       {cat.badge}
                     </span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', color: '#334155', fontWeight: 600 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px', fontSize: '0.84rem', color: '#334155', fontWeight: 600 }}>
                     <span>• Alternate Days: <strong>₹{(cat.alternatePrice || 0).toLocaleString('en-IN')}/-</strong></span>
                     <span>• Daily Training: <strong>₹{(cat.dailyPrice || 0).toLocaleString('en-IN')}/-</strong></span>
                   </div>
@@ -938,6 +1126,7 @@ export default function PlansRenewalsTab({ plans, setPlans, members, setMembers,
 
       {/* SECTION 2: RENEWAL DATES TRACKER & EXPIRING MEMBERSHIPS */}
       <div
+        className="renewals-section-card"
         style={{
           backgroundColor: '#FFFFFF',
           border: '1px solid #E2E8F0',
@@ -966,17 +1155,18 @@ export default function PlansRenewalsTab({ plans, setPlans, members, setMembers,
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <div className="renewals-filter-tabs-group" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             {[
-              { id: 'Expiring', label: `Expiring Soon (${expiringCount})` },
-              { id: 'Expired', label: `Expired (${expiredCount})` },
-              { id: 'All', label: `All Active (${activeMembers.length})` },
+              { id: 'Expiring', fullLabel: `Expiring Soon (${expiringCount})`, shortLabel: `Expiring (${expiringCount})` },
+              { id: 'Expired', fullLabel: `Expired (${expiredCount})`, shortLabel: `Expired (${expiredCount})` },
+              { id: 'All', fullLabel: `All Active (${activeMembers.length})`, shortLabel: `Active (${activeMembers.length})` },
             ].map((tab) => {
               const active = renewalFilter === tab.id;
               return (
                 <button
                   key={tab.id}
                   onClick={() => setRenewalFilter(tab.id)}
+                  className="renewals-filter-tab-btn"
                   style={{
                     padding: '8px 14px',
                     borderRadius: '9px',
@@ -984,16 +1174,21 @@ export default function PlansRenewalsTab({ plans, setPlans, members, setMembers,
                     fontWeight: 800,
                     background: active ? 'linear-gradient(135deg, #00D256 0%, #008A37 100%)' : '#F1F5F9',
                     color: active ? '#FFFFFF' : '#475569',
+                    border: 'none',
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease',
                   }}
                 >
-                  {tab.label}
+                  <span className="renewals-filter-full-label">{tab.fullLabel}</span>
+                  <span className="renewals-filter-short-label">{tab.shortLabel}</span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        <div style={{ overflowX: 'auto' }}>
+        {/* Desktop Table View */}
+        <div className="renewals-table-desktop admin-table-container" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '760px' }}>
             <thead>
               <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', textAlign: 'left' }}>
@@ -1095,6 +1290,131 @@ export default function PlansRenewalsTab({ plans, setPlans, members, setMembers,
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile Cards View (Zero Horizontal Scroll, Clean & Touch-Friendly) */}
+        <div className="renewals-cards-mobile" style={{ border: '1px solid #E2E8F0', borderRadius: '14px', overflow: 'hidden' }}>
+          {renewalsList.length === 0 ? (
+            <div style={{ padding: '36px 16px', textAlign: 'center', color: '#64748B', fontSize: '0.88rem', backgroundColor: '#FFFFFF' }}>
+              <Calendar size={28} color="#94A3B8" style={{ margin: '0 auto 8px auto', display: 'block' }} />
+              No memberships in this category right now.
+            </div>
+          ) : (
+            renewalsList.map((m) => {
+              const isOverdue = m.daysLeft < 0;
+              const isSoon = m.daysLeft >= 0 && m.daysLeft <= 15;
+
+              return (
+                <div
+                  key={m.id}
+                  style={{
+                    padding: '14px 16px',
+                    borderBottom: '1px solid #F1F5F9',
+                    backgroundColor: '#FFFFFF',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '10px',
+                  }}
+                >
+                  {/* Row 1: Member Name & Urgency Badge */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                    <div>
+                      <div style={{ fontWeight: 800, fontSize: '0.96rem', color: '#0F172A' }}>{m.name}</div>
+                      <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: '2px' }}>{m.phone}</div>
+                    </div>
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '3px 8px',
+                        borderRadius: '999px',
+                        fontSize: '0.7rem',
+                        fontWeight: 800,
+                        backgroundColor: isOverdue ? '#FEE2E2' : isSoon ? '#FEF3C7' : '#DCFCE7',
+                        color: isOverdue ? '#B91C1C' : isSoon ? '#B45309' : '#15803D',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {(isOverdue || isSoon) && <AlertTriangle size={11} />}
+                      {isOverdue
+                        ? `Expired ${Math.abs(m.daysLeft)}d ago`
+                        : isSoon
+                        ? `Ends in ${m.daysLeft}d`
+                        : `${m.daysLeft}d left`}
+                    </span>
+                  </div>
+
+                  {/* Row 2: Plan & Expiry Date */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      backgroundColor: '#F8FAFC',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      fontSize: '0.78rem',
+                    }}
+                  >
+                    <div>
+                      <span style={{ color: '#64748B', fontWeight: 600 }}>Plan: </span>
+                      <span style={{ color: '#0F172A', fontWeight: 800 }}>{m.planName}</span>
+                    </div>
+                    <div>
+                      <span style={{ color: '#64748B', fontWeight: 600 }}>Expiry: </span>
+                      <span style={{ color: '#0F172A', fontWeight: 800 }}>{m.expiryDate}</span>
+                    </div>
+                  </div>
+
+                  {/* Row 3: Action Buttons */}
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '2px' }}>
+                    <button
+                      onClick={() => handleSendReminder(m)}
+                      style={{
+                        padding: '8px 10px',
+                        borderRadius: '8px',
+                        backgroundColor: m.reminderSentAt ? '#DCFCE7' : '#EEF2FF',
+                        color: m.reminderSentAt ? '#15803D' : '#172C83',
+                        fontSize: '0.74rem',
+                        fontWeight: 700,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '6px',
+                        border: 'none',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Bell size={13} />
+                      <span>{m.reminderSentAt ? 'Sent ✓' : 'Reminder'}</span>
+                    </button>
+
+                    <button
+                      onClick={() => handleQuickRenew(m)}
+                      style={{
+                        padding: '8px 10px',
+                        borderRadius: '8px',
+                        background: 'linear-gradient(135deg, #00D256 0%, #008A37 100%)',
+                        color: '#FFFFFF',
+                        fontSize: '0.74rem',
+                        fontWeight: 800,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '6px',
+                        border: 'none',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <RefreshCw size={13} />
+                      <span>Renew</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
       </div>
 

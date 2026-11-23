@@ -11,6 +11,7 @@ export default function WhatsAppButton() {
   return (
     <button
       onClick={openWhatsApp}
+      className="floating-whatsapp-btn"
       style={{
         position: 'fixed',
         bottom: '24px',

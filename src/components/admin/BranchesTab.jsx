@@ -5,8 +5,8 @@ import { BRANCHES } from './initialData';
 export default function BranchesTab({ members, trainers, plans, onSelectBranch }) {
   return (
     <div>
-      <div style={{ marginBottom: '22px' }}>
-        <h2 style={{ fontSize: '1.55rem', fontWeight: 900, color: '#0F172A', marginBottom: '4px' }}>
+      <div className="tab-header-row" style={{ marginBottom: '22px' }}>
+        <h2 className="tab-header-title" style={{ fontSize: '1.55rem', fontWeight: 900, color: '#0F172A', marginBottom: '4px' }}>
           Respire Branches & Managers
         </h2>
         <p style={{ fontSize: '0.88rem', color: '#64748B' }}>

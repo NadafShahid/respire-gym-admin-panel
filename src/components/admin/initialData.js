@@ -390,6 +390,7 @@ export const INITIAL_MEMBERS = [];
 export const BRANCH_MONTHLY_ANALYTICS = {
   vishrambag: [],
   branch2: [],
+  vijaynagar: [],
 };
 
 export const MONTHLY_ANALYTICS = [];

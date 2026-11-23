@@ -64,6 +64,7 @@ export default function InquiriesTab({ inquiries = [], setInquiries, activeBranc
     <div>
       {/* Header */}
       <div
+        className="tab-header-row"
         style={{
           display: 'flex',
           flexWrap: 'wrap',
@@ -74,7 +75,7 @@ export default function InquiriesTab({ inquiries = [], setInquiries, activeBranc
         }}
       >
         <div>
-          <h2 style={{ fontSize: '1.6rem', fontWeight: 900, color: '#0F172A', marginBottom: '4px' }}>
+          <h2 className="tab-header-title" style={{ fontSize: '1.6rem', fontWeight: 900, color: '#0F172A', marginBottom: '4px' }}>
             Website Inquiries & Leads
           </h2>
           <p style={{ color: '#64748B', fontSize: '0.9rem' }}>
@@ -83,11 +84,12 @@ export default function InquiriesTab({ inquiries = [], setInquiries, activeBranc
         </div>
 
         {/* Filter Pills */}
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <div className="admin-filter-pills" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           {['All', 'New', 'Contacted', 'Converted'].map((status) => (
             <button
               key={status}
               onClick={() => setFilterStatus(status)}
+              className="admin-filter-pill"
               style={{
                 padding: '7px 14px',
                 borderRadius: '8px',
@@ -107,7 +109,7 @@ export default function InquiriesTab({ inquiries = [], setInquiries, activeBranc
       </div>
 
       {/* Search Input */}
-      <div style={{ marginBottom: '20px' }}>
+      <div className="admin-search-wrapper" style={{ marginBottom: '20px', maxWidth: '420px', width: '100%' }}>
         <div
           style={{
             display: 'flex',
@@ -116,7 +118,7 @@ export default function InquiriesTab({ inquiries = [], setInquiries, activeBranc
             border: '1px solid #CBD5E1',
             borderRadius: '12px',
             padding: '0 14px',
-            maxWidth: '420px',
+            width: '100%',
           }}
         >
           <Search size={16} color="#94A3B8" />

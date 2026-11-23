@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   IndianRupee,
   TrendingUp,
@@ -12,60 +12,208 @@ import {
 import { MONTHLY_ANALYTICS, BRANCH_MONTHLY_ANALYTICS } from './initialData';
 import { saveAddonToFirestore } from '../../services/firestoreService';
 
-export default function AnalyticsTab({ members, plans, addonRevenue, setAddonRevenue, activeBranchId = 'all', showToast }) {
+const CATEGORY_PALETTE = [
+  '#00B84A',
+  '#172C83',
+  '#009B3E',
+  '#2440B5',
+  '#059669',
+  '#D97706',
+  '#7C3AED',
+  '#DC2626',
+  '#0891B2',
+  '#DB2777',
+  '#EA580C',
+  '#4F46E5',
+];
+
+const getCategoryColor = (serviceName = '') => {
+  let hash = 0;
+  for (let i = 0; i < serviceName.length; i++) {
+    hash = (hash << 5) - hash + serviceName.charCodeAt(i);
+    hash |= 0;
+  }
+  const colorIdx = Math.abs(hash) % CATEGORY_PALETTE.length;
+  return CATEGORY_PALETTE[colorIdx];
+};
+
+export default function AnalyticsTab({ members = [], plans = [], addonRevenue = [], setAddonRevenue, activeBranchId = 'all', showToast }) {
   const [selectedService, setSelectedService] = useState('Massage');
   const [logAmount, setLogAmount] = useState('1500');
+  const [isAddonDropdownOpen, setIsAddonDropdownOpen] = useState(false);
+  const [isAddingCustom, setIsAddingCustom] = useState(false);
+  const [newAddonName, setNewAddonName] = useState('');
+  const dropdownRef = useRef(null);
 
-  const chartSeries =
-    activeBranchId === 'all'
-      ? MONTHLY_ANALYTICS
-      : BRANCH_MONTHLY_ANALYTICS[activeBranchId] || MONTHLY_ANALYTICS;
+  const [addonOptions, setAddonOptions] = useState(() => {
+    try {
+      const saved = localStorage.getItem('rf_custom_addon_options');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return [
+      'Personal Training',
+      'Massage',
+      'Steam Bath',
+      'Zumba',
+      'Yoga',
+    ];
+  });
 
-  // Group add-ons by service name so 'all' combines both branches cleanly
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setIsAddonDropdownOpen(false);
+        setIsAddingCustom(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleAddCustomAddon = () => {
+    const trimmed = newAddonName.trim();
+    if (!trimmed) return;
+    if (!addonOptions.includes(trimmed)) {
+      const updated = [...addonOptions, trimmed];
+      setAddonOptions(updated);
+      try {
+        localStorage.setItem('rf_custom_addon_options', JSON.stringify(updated));
+      } catch {}
+    }
+    setSelectedService(trimmed);
+    setNewAddonName('');
+  };
+
+  const handleDeleteAddonOption = (optionName, e) => {
+    if (e) e.stopPropagation();
+    const updated = addonOptions.filter((o) => o !== optionName);
+    setAddonOptions(updated);
+    try {
+      localStorage.setItem('rf_custom_addon_options', JSON.stringify(updated));
+    } catch {}
+    if (selectedService === optionName) {
+      setSelectedService(updated[0] || '');
+    }
+  };
+
+  const normalizedBranch = activeBranchId === 'vijaynagar' ? 'branch2' : activeBranchId;
+
+  // Filter real members strictly based on the active branch
+  const scopedMembers =
+    normalizedBranch === 'all'
+      ? members
+      : members.filter((m) => m.branchId === normalizedBranch || (normalizedBranch === 'branch2' && m.branchId === 'branch2'));
+
+  const activeMembers = scopedMembers.filter((m) => m.status === 'Active');
+  const deactivatedMembers = scopedMembers.filter((m) => m.status === 'Deactivated');
+
+  // Filter real add-ons based on the active branch
+  const scopedAddons = (addonRevenue || []).filter((a) =>
+    normalizedBranch === 'all' ? true : (a.branchId === normalizedBranch || (normalizedBranch === 'branch2' && a.branchId === 'branch2'))
+  );
+
+  // Real Add-ons grouped by service name (purely from user's live logs in Firestore)
   const aggregatedAddons = Object.values(
-    addonRevenue.reduce((acc, item) => {
+    scopedAddons.reduce((acc, item) => {
       if (!acc[item.service]) {
-        acc[item.service] = { ...item };
+        acc[item.service] = { ...item, sessions: Number(item.sessions) || 1, revenue: Number(item.revenue) || 0 };
       } else {
         acc[item.service] = {
           ...acc[item.service],
-          sessions: acc[item.service].sessions + item.sessions,
-          revenue: acc[item.service].revenue + item.revenue,
+          sessions: acc[item.service].sessions + (Number(item.sessions) || 1),
+          revenue: acc[item.service].revenue + (Number(item.revenue) || 0),
         };
       }
       return acc;
     }, {})
   );
 
-  // Dynamic numbers combined with branch monthly baseline
-  const activeMembers = members.filter((m) => m.status === 'Active');
-  const deactivatedMembers = members.filter((m) => m.status === 'Deactivated');
-
-  const livePlanRevenue = activeMembers.reduce((sum, m) => {
+  // Total subscription revenue calculated purely from active members' plans
+  const totalSubscriptionRev = activeMembers.reduce((sum, m) => {
     const p = plans.find((pl) => pl.id === m.planId);
-    return sum + (p ? p.price : 5500);
+    return sum + Number(m.price || m.planPrice || p?.price || 0);
   }, 0);
 
-  const defaultMonth = { month: 'Nov', subscriptionRev: 0, addonRev: 0, newMembers: 0, churned: 0 };
-  const latestMonth = chartSeries.length > 0 ? chartSeries[chartSeries.length - 1] : defaultMonth;
-  const totalSubscriptionRev = (latestMonth?.subscriptionRev || 0) + livePlanRevenue;
   const totalAddonRev = aggregatedAddons.reduce((sum, a) => sum + a.revenue, 0);
-  const totalNewMembersThisMonth = latestMonth.newMembers;
-  const churnedCount = latestMonth.churned + deactivatedMembers.length;
-  const churnRate = ((churnedCount / Math.max(1, 70 + activeMembers.length)) * 100).toFixed(1);
+  const totalSessionsBooked = aggregatedAddons.reduce((sum, a) => sum + a.sessions, 0);
+
+  // Generate dynamic 6-month trailing window based on current date
+  const generatePastMonths = (count = 6) => {
+    const result = [];
+    const now = new Date();
+    for (let i = count - 1; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const year = d.getFullYear();
+      const monthNum = String(d.getMonth() + 1).padStart(2, '0');
+      const monthKey = `${year}-${monthNum}`;
+      const monthShort = d.toLocaleString('en-US', { month: 'short' });
+      result.push({ key: monthKey, month: monthShort, year, fullLabel: `${monthShort} ${year}` });
+    }
+    return result;
+  };
+
+  const pastMonths = generatePastMonths(6);
+  const currentMonthKey = new Date().toISOString().slice(0, 7);
+
+  // 100% Real Monthly Trends calculated directly from Firestore members and real addon logs
+  const chartSeries = pastMonths.map(({ key, month, year, fullLabel }) => {
+    // Real members whose joinDate falls in this month
+    const monthJoinedMembers = scopedMembers.filter((m) => m.joinDate && m.joinDate.startsWith(key));
+    const newMembers = monthJoinedMembers.length;
+
+    // Real subscription revenue: sum of plan prices of members who joined in this month
+    const subscriptionRev = monthJoinedMembers.reduce((sum, m) => {
+      const p = plans.find((pl) => pl.id === m.planId);
+      const price = Number(m.price || m.planPrice || p?.price || 0);
+      return sum + price;
+    }, 0);
+
+    // Real addon revenue logged for this month
+    const monthAddons = scopedAddons.filter((a) => {
+      const dStr = (a.date || a.createdAt || a.updatedAt || '');
+      return typeof dStr === 'string' && dStr.startsWith(key);
+    });
+    const addonRev = monthAddons.reduce((sum, a) => sum + (Number(a.revenue) || 0), 0);
+
+    // Real churned members whose status is Deactivated and expiry/deactivation was in this month
+    const churned = scopedMembers.filter((m) => {
+      if (m.status !== 'Deactivated') return false;
+      if (m.deactivatedAt) return m.deactivatedAt.startsWith(key);
+      if (m.expiryDate) return m.expiryDate.startsWith(key);
+      return false;
+    }).length;
+
+    return {
+      month,
+      year,
+      fullLabel,
+      subscriptionRev,
+      addonRev,
+      newMembers,
+      churned,
+    };
+  });
+
+  const totalNewMembersThisMonth = scopedMembers.filter(
+    (m) => m.joinDate && m.joinDate.startsWith(currentMonthKey)
+  ).length;
+  const churnedCount = deactivatedMembers.length;
+  const churnRate =
+    scopedMembers.length > 0 ? ((churnedCount / scopedMembers.length) * 100).toFixed(1) : '0.0';
 
   const maxMonthlyRev = Math.max(1, ...chartSeries.map((d) => d.subscriptionRev + d.addonRev));
-  const maxGrowth = Math.max(1, ...chartSeries.map((d) => d.newMembers));
+  const maxGrowth = Math.max(1, ...chartSeries.map((d) => Math.max(d.newMembers, d.churned)));
   const maxAddon = Math.max(1, ...aggregatedAddons.map((a) => a.revenue));
 
   const handleLogAddon = (e) => {
     e.preventDefault();
     const amt = Number(logAmount);
     if (!amt || amt <= 0) return;
-    const targetBranch = activeBranchId === 'all' ? 'vishrambag' : activeBranchId;
-    const existing = addonRevenue.find(
+    const targetBranch = normalizedBranch === 'all' ? 'vishrambag' : normalizedBranch;
+    const existing = (addonRevenue || []).find(
       (a) => a.service === selectedService && a.branchId === targetBranch
     );
+    const assignedColor = existing?.color || getCategoryColor(selectedService);
     const updatedAddon = existing
       ? { ...existing, sessions: existing.sessions + 1, revenue: existing.revenue + amt }
       : {
@@ -74,18 +222,20 @@ export default function AnalyticsTab({ members, plans, addonRevenue, setAddonRev
           service: selectedService,
           sessions: 1,
           revenue: amt,
-          color: '#00B84A',
+          color: assignedColor,
         };
 
     saveAddonToFirestore(updatedAddon).catch(console.warn);
 
-    setAddonRevenue((prev) => {
-      const filtered = prev.filter(
-        (a) => !(a.service === selectedService && a.branchId === targetBranch)
-      );
-      return [...filtered, updatedAddon];
-    });
-    showToast(`Logged ₹${amt.toLocaleString('en-IN')} under ${selectedService} add-on revenue`);
+    if (setAddonRevenue) {
+      setAddonRevenue((prev = []) => {
+        const filtered = prev.filter(
+          (a) => !(a.service === selectedService && a.branchId === targetBranch)
+        );
+        return [...filtered, updatedAddon];
+      });
+    }
+    showToast?.(`Logged ₹${amt.toLocaleString('en-IN')} under ${selectedService} add-on revenue`);
   };
 
   const handleExportCSV = () => {
@@ -108,6 +258,7 @@ export default function AnalyticsTab({ members, plans, addonRevenue, setAddonRev
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {/* Header Row */}
       <div
+        className="tab-header-row"
         style={{
           display: 'flex',
           flexWrap: 'wrap',
@@ -117,7 +268,10 @@ export default function AnalyticsTab({ members, plans, addonRevenue, setAddonRev
         }}
       >
         <div>
-          <h2 style={{ fontSize: '1.55rem', fontWeight: 900, color: '#0F172A', marginBottom: '4px' }}>
+          <h2
+            className="tab-header-title"
+            style={{ fontSize: '1.55rem', fontWeight: 900, color: '#0F172A', marginBottom: '4px' }}
+          >
             Revenue & Analytics Reporting
           </h2>
           <p style={{ fontSize: '0.88rem', color: '#64748B' }}>
@@ -125,7 +279,11 @@ export default function AnalyticsTab({ members, plans, addonRevenue, setAddonRev
           </p>
         </div>
 
-        <button onClick={handleExportCSV} className="btn btn-primary btn-sm" style={{ borderRadius: '10px' }}>
+        <button
+          onClick={handleExportCSV}
+          className="btn btn-primary btn-sm tab-header-btn"
+          style={{ borderRadius: '10px' }}
+        >
           <Download size={16} />
           <span>Export CSV Report</span>
         </button>
@@ -152,7 +310,7 @@ export default function AnalyticsTab({ members, plans, addonRevenue, setAddonRev
             ₹{totalSubscriptionRev.toLocaleString('en-IN')}
           </div>
           <div style={{ fontSize: '0.76rem', color: '#ECFDF5', fontWeight: 600 }}>
-            +14.8% vs last month (Memberships)
+            {activeMembers.length} Active Member{activeMembers.length === 1 ? '' : 's'} enrolled
           </div>
         </div>
 
@@ -175,7 +333,7 @@ export default function AnalyticsTab({ members, plans, addonRevenue, setAddonRev
             ₹{totalAddonRev.toLocaleString('en-IN')}
           </div>
           <div style={{ fontSize: '0.76rem', color: '#008A38', fontWeight: 700 }}>
-            Massage, Steam Bath, Zumba, Yoga & PT
+            {totalSessionsBooked} booking{totalSessionsBooked === 1 ? '' : 's'} logged live
           </div>
         </div>
 
@@ -198,7 +356,7 @@ export default function AnalyticsTab({ members, plans, addonRevenue, setAddonRev
             +{totalNewMembersThisMonth}
           </div>
           <div style={{ fontSize: '0.76rem', color: '#008A38', fontWeight: 700 }}>
-            New members joined this month
+            Joined this month ({new Date().toLocaleString('en-US', { month: 'short', year: 'numeric' })})
           </div>
         </div>
 
@@ -221,7 +379,7 @@ export default function AnalyticsTab({ members, plans, addonRevenue, setAddonRev
             {churnedCount} <span style={{ fontSize: '0.95rem', color: '#DC2626', fontWeight: 800 }}>({churnRate}%)</span>
           </div>
           <div style={{ fontSize: '0.76rem', color: '#64748B', fontWeight: 600 }}>
-            Members deactivated / left this month
+            {churnedCount} member{churnedCount === 1 ? '' : 's'} deactivated
           </div>
         </div>
       </div>
@@ -268,11 +426,12 @@ export default function AnalyticsTab({ members, plans, addonRevenue, setAddonRev
             }}
           >
             {chartSeries.map((d) => {
-              const subH = Math.round((d.subscriptionRev / maxMonthlyRev) * 100);
-              const addH = Math.round((d.addonRev / maxMonthlyRev) * 100);
+              const totalRev = d.subscriptionRev + d.addonRev;
+              const subH = maxMonthlyRev > 0 && d.subscriptionRev > 0 ? Math.max(10, Math.round((d.subscriptionRev / maxMonthlyRev) * 100)) : 0;
+              const addH = maxMonthlyRev > 0 && d.addonRev > 0 ? Math.max(10, Math.round((d.addonRev / maxMonthlyRev) * 100)) : 0;
               return (
                 <div
-                  key={d.month}
+                  key={`${d.month}-${d.year}`}
                   style={{
                     flex: 1,
                     display: 'flex',
@@ -284,25 +443,27 @@ export default function AnalyticsTab({ members, plans, addonRevenue, setAddonRev
                   }}
                 >
                   <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#0F172A' }}>
-                    ₹{Math.round((d.subscriptionRev + d.addonRev) / 1000)}k
+                    {totalRev >= 1000 ? `₹${(totalRev / 1000).toFixed(totalRev % 1000 === 0 ? 0 : 1)}k` : `₹${totalRev}`}
                   </span>
                   <div style={{ display: 'flex', alignItems: 'flex-end', gap: '4px', height: '145px', width: '100%', justifyContent: 'center' }}>
                     <div
                       title={`Subscription: ₹${d.subscriptionRev.toLocaleString('en-IN')}`}
                       style={{
                         width: '16px',
-                        height: `${Math.max(15, subH)}%`,
-                        background: 'linear-gradient(180deg, #00D256 0%, #008A37 100%)',
+                        height: d.subscriptionRev > 0 ? `${subH}%` : '3px',
+                        background: d.subscriptionRev > 0 ? 'linear-gradient(180deg, #00D256 0%, #008A37 100%)' : '#E2E8F0',
                         borderRadius: '5px 5px 2px 2px',
+                        transition: 'height 0.35s ease',
                       }}
                     />
                     <div
                       title={`Add-ons: ₹${d.addonRev.toLocaleString('en-IN')}`}
                       style={{
                         width: '16px',
-                        height: `${Math.max(12, addH)}%`,
-                        background: 'linear-gradient(180deg, #2440B5 0%, #172C83 100%)',
+                        height: d.addonRev > 0 ? `${addH}%` : '3px',
+                        background: d.addonRev > 0 ? 'linear-gradient(180deg, #2440B5 0%, #172C83 100%)' : '#E2E8F0',
                         borderRadius: '5px 5px 2px 2px',
+                        transition: 'height 0.35s ease',
                       }}
                     />
                   </div>
@@ -335,32 +496,52 @@ export default function AnalyticsTab({ members, plans, addonRevenue, setAddonRev
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '18px' }}>
-              {aggregatedAddons.map((item) => {
-                const pct = Math.round((item.revenue / maxAddon) * 100);
-                return (
-                  <div key={item.service}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', marginBottom: '5px' }}>
-                      <span style={{ fontWeight: 800, color: '#0F172A' }}>
-                        {item.service} <span style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 600 }}>({item.sessions} bookings)</span>
-                      </span>
-                      <span style={{ fontWeight: 900, color: '#008A38' }}>
-                        ₹{item.revenue.toLocaleString('en-IN')}
-                      </span>
-                    </div>
-                    <div style={{ width: '100%', height: '8px', borderRadius: '999px', backgroundColor: '#F1F5F9', overflow: 'hidden' }}>
-                      <div
-                        style={{
-                          width: `${pct}%`,
-                          height: '100%',
-                          borderRadius: '999px',
-                          backgroundColor: item.color,
-                          transition: 'width 0.35s ease',
-                        }}
-                      />
-                    </div>
+              {aggregatedAddons.length === 0 ? (
+                <div
+                  style={{
+                    padding: '28px 16px',
+                    textAlign: 'center',
+                    backgroundColor: '#F8FAFC',
+                    borderRadius: '12px',
+                    border: '1.5px dashed #CBD5E1',
+                  }}
+                >
+                  <Sparkles size={24} color="#94A3B8" style={{ marginBottom: '6px' }} />
+                  <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#334155' }}>
+                    अजून कोणत्याही Add-on ची नोंद नाही
                   </div>
-                );
-              })}
+                  <div style={{ fontSize: '0.76rem', color: '#64748B', marginTop: '3px' }}>
+                    खालील फॉर्ममधून सर्व्हिस निवडून ₹ रक्कम Log करा.
+                  </div>
+                </div>
+              ) : (
+                aggregatedAddons.map((item) => {
+                  const pct = maxAddon > 0 ? Math.round((item.revenue / maxAddon) * 100) : 0;
+                  return (
+                    <div key={item.service}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', marginBottom: '5px' }}>
+                        <span style={{ fontWeight: 800, color: '#0F172A' }}>
+                          {item.service} <span style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 600 }}>({item.sessions} booking{item.sessions === 1 ? '' : 's'})</span>
+                        </span>
+                        <span style={{ fontWeight: 900, color: '#008A38' }}>
+                          ₹{item.revenue.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                      <div style={{ width: '100%', height: '8px', borderRadius: '999px', backgroundColor: '#F1F5F9', overflow: 'hidden' }}>
+                        <div
+                          style={{
+                            width: `${pct}%`,
+                            height: '100%',
+                            borderRadius: '999px',
+                            backgroundColor: item.color || getCategoryColor(item.service),
+                            transition: 'width 0.35s ease',
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
 
@@ -373,37 +554,245 @@ export default function AnalyticsTab({ members, plans, addonRevenue, setAddonRev
               paddingTop: '14px',
               borderTop: '1px solid #F1F5F9',
               flexWrap: 'wrap',
+              alignItems: 'center',
             }}
           >
-            <select
-              value={selectedService}
-              onChange={(e) => setSelectedService(e.target.value)}
-              style={{ flex: '1 1 130px', padding: '8px 10px', borderRadius: '8px', border: '1.5px solid #CBD5E1', fontSize: '0.82rem', backgroundColor: '#FFFFFF' }}
-            >
-              {aggregatedAddons.map((a) => (
-                <option key={a.service} value={a.service}>{a.service}</option>
-              ))}
-            </select>
+            {/* In-place Custom Add-on Dropdown matching MembersTab */}
+            <div ref={dropdownRef} style={{ position: 'relative', flex: '1 1 200px', minWidth: '180px' }}>
+              <button
+                type="button"
+                onClick={() => setIsAddonDropdownOpen(!isAddonDropdownOpen)}
+                style={{
+                  width: '100%',
+                  height: '38px',
+                  padding: '0 12px',
+                  borderRadius: '9px',
+                  border: '1.5px solid #CBD5E1',
+                  fontSize: '0.84rem',
+                  backgroundColor: '#FFFFFF',
+                  color: '#0F172A',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                  boxSizing: 'border-box',
+                }}
+              >
+                <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {selectedService ? selectedService : '-- Select Add-on Service --'}
+                </span>
+                <span style={{ fontSize: '0.65rem', color: '#64748B', marginLeft: '6px', flexShrink: 0 }}>
+                  {isAddonDropdownOpen ? '▲' : '▼'}
+                </span>
+              </button>
+
+              {/* Dropdown Panel */}
+              {isAddonDropdownOpen && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: '100%',
+                    left: 0,
+                    right: 0,
+                    zIndex: 50,
+                    marginTop: '3px',
+                    border: '1.5px solid #CBD5E1',
+                    borderRadius: '9px',
+                    backgroundColor: '#FFFFFF',
+                    overflow: 'hidden',
+                    boxShadow: '0 10px 25px rgba(0, 0, 0, 0.12)',
+                    maxHeight: '220px',
+                    overflowY: 'auto',
+                  }}
+                >
+                  {addonOptions.map((ao) => {
+                    const isSelected = selectedService === ao;
+                    return (
+                      <div
+                        key={ao}
+                        onClick={() => {
+                          setSelectedService(ao);
+                          setIsAddonDropdownOpen(false);
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '8px 12px',
+                          borderBottom: '1px solid #F1F5F9',
+                          cursor: 'pointer',
+                          backgroundColor: isSelected ? '#F8FAFC' : '#FFFFFF',
+                          color: '#0F172A',
+                          fontWeight: isSelected ? 700 : 500,
+                          fontSize: '0.84rem',
+                          transition: 'background 0.12s ease',
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.backgroundColor = '#F1F5F9';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundColor = isSelected ? '#F8FAFC' : '#FFFFFF';
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <span style={{ color: '#0F172A', fontWeight: 800, width: '12px', fontSize: '0.82rem' }}>
+                            {isSelected ? '✓' : '+'}
+                          </span>
+                          <span>{ao}</span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={(e) => handleDeleteAddonOption(ao, e)}
+                          style={{
+                            width: '18px',
+                            height: '18px',
+                            borderRadius: '50%',
+                            backgroundColor: '#F1F5F9',
+                            border: 'none',
+                            color: '#64748B',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: '0.65rem',
+                            cursor: 'pointer',
+                            fontWeight: 800,
+                            lineHeight: 1,
+                            padding: 0,
+                            transition: 'all 0.15s',
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor = '#FEE2E2';
+                            e.currentTarget.style.color = '#DC2626';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor = '#F1F5F9';
+                          }}
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    );
+                  })}
+
+                  {/* Bottom Add Custom Service Row */}
+                  <div
+                    style={{
+                      padding: '7px 12px',
+                      backgroundColor: '#FFFFFF',
+                    }}
+                  >
+                    {isAddingCustom ? (
+                      <div style={{ display: 'flex', gap: '6px' }}>
+                        <input
+                          type="text"
+                          placeholder="Type service name..."
+                          value={newAddonName}
+                          onChange={(e) => setNewAddonName(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleAddCustomAddon();
+                              setIsAddingCustom(false);
+                            }
+                          }}
+                          autoFocus
+                          style={{
+                            flex: 1,
+                            padding: '5px 8px',
+                            borderRadius: '6px',
+                            border: '1.5px solid #CBD5E1',
+                            fontSize: '0.8rem',
+                            backgroundColor: '#FFFFFF',
+                            color: '#0F172A',
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleAddCustomAddon();
+                            setIsAddingCustom(false);
+                          }}
+                          style={{
+                            padding: '5px 10px',
+                            borderRadius: '6px',
+                            backgroundColor: '#0F172A',
+                            color: '#FFFFFF',
+                            fontSize: '0.75rem',
+                            fontWeight: 700,
+                            border: 'none',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Add
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsAddingCustom(false)}
+                          style={{
+                            padding: '5px 8px',
+                            borderRadius: '6px',
+                            backgroundColor: '#F1F5F9',
+                            color: '#64748B',
+                            fontSize: '0.75rem',
+                            fontWeight: 700,
+                            border: '1px solid #CBD5E1',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setIsAddingCustom(true)}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          padding: '2px 0',
+                          color: '#334155',
+                          fontSize: '0.82rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                        }}
+                      >
+                        <span>+ Add Custom Service</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
             <input
               type="number"
               min="100"
               value={logAmount}
               onChange={(e) => setLogAmount(e.target.value)}
               placeholder="Amount ₹"
-              style={{ width: '95px', padding: '8px 10px', borderRadius: '8px', border: '1.5px solid #CBD5E1', fontSize: '0.82rem' }}
+              style={{ width: '90px', height: '38px', padding: '0 10px', borderRadius: '8px', border: '1.5px solid #CBD5E1', fontSize: '0.84rem', boxSizing: 'border-box' }}
             />
             <button
               type="submit"
               style={{
-                padding: '8px 14px',
+                height: '38px',
+                padding: '0 16px',
                 borderRadius: '8px',
                 background: 'linear-gradient(135deg, #00D256 0%, #008A37 100%)',
                 color: '#FFFFFF',
-                fontSize: '0.78rem',
+                fontSize: '0.82rem',
                 fontWeight: 800,
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '4px',
+                border: 'none',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
               }}
             >
               <Plus size={14} /> Log ₹
@@ -443,11 +832,11 @@ export default function AnalyticsTab({ members, plans, addonRevenue, setAddonRev
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '14px' }}>
           {chartSeries.map((row) => {
-            const growthPct = Math.round((row.newMembers / maxGrowth) * 100);
-            const churnPct = Math.round((row.churned / maxGrowth) * 100);
+            const growthPct = maxGrowth > 0 && row.newMembers > 0 ? Math.round((row.newMembers / maxGrowth) * 100) : 0;
+            const churnPct = maxGrowth > 0 && row.churned > 0 ? Math.round((row.churned / maxGrowth) * 100) : 0;
             return (
               <div
-                key={row.month}
+                key={`${row.month}-${row.year}`}
                 style={{
                   backgroundColor: '#F8FAFC',
                   border: '1px solid #E2E8F0',
@@ -455,11 +844,13 @@ export default function AnalyticsTab({ members, plans, addonRevenue, setAddonRev
                   padding: '14px',
                 }}
               >
-                <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0F172A', marginBottom: '10px' }}>{row.month} 2026</div>
+                <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0F172A', marginBottom: '10px' }}>
+                  {row.month} {row.year}
+                </div>
                 <div style={{ marginBottom: '8px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', fontWeight: 700, color: '#008A38', marginBottom: '4px' }}>
                     <span>Growth</span>
-                    <span>+{row.newMembers}</span>
+                    <span>{row.newMembers > 0 ? `+${row.newMembers}` : '0'}</span>
                   </div>
                   <div style={{ height: '6px', borderRadius: '99px', backgroundColor: '#E2E8F0' }}>
                     <div style={{ width: `${growthPct}%`, height: '100%', borderRadius: '99px', backgroundColor: '#00B84A' }} />
@@ -468,10 +859,10 @@ export default function AnalyticsTab({ members, plans, addonRevenue, setAddonRev
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', fontWeight: 700, color: '#DC2626', marginBottom: '4px' }}>
                     <span>Churn</span>
-                    <span>-{row.churned}</span>
+                    <span>{row.churned > 0 ? `-${row.churned}` : '0'}</span>
                   </div>
                   <div style={{ height: '6px', borderRadius: '99px', backgroundColor: '#E2E8F0' }}>
-                    <div style={{ width: `${Math.max(8, churnPct)}%`, height: '100%', borderRadius: '99px', backgroundColor: '#EF4444' }} />
+                    <div style={{ width: `${churnPct}%`, height: '100%', borderRadius: '99px', backgroundColor: '#EF4444' }} />
                   </div>
                 </div>
               </div>

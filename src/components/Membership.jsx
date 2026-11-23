@@ -185,31 +185,32 @@ export default function Membership({ plans = [] }) {
           style={{
             display: 'flex',
             justifyContent: 'center',
-            marginBottom: '36px',
+            marginBottom: '24px',
+            padding: '0 12px',
           }}
         >
           <div
+            className="membership-branch-switcher"
             style={{
               display: 'inline-flex',
-              padding: '6px',
-              borderRadius: '20px',
+              padding: '4px',
+              borderRadius: '12px',
               backgroundColor: '#F1F5F9',
-              border: '1.5px solid rgba(0, 184, 74, 0.2)',
-              gap: '8px',
+              border: '1px solid #E2E8F0',
+              gap: '4px',
               maxWidth: '100%',
-              overflowX: 'auto',
-              boxShadow: '0 8px 24px rgba(15, 23, 42, 0.04)',
+              boxShadow: '0 4px 14px rgba(15, 23, 42, 0.04)',
             }}
           >
             {/* Vishrambag Branch Tab */}
             <button
               onClick={() => setSelectedBranch('vishrambag')}
               style={{
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
-                gap: '10px',
-                padding: '12px 22px',
-                borderRadius: '16px',
+                gap: '8px',
+                padding: '9px 18px',
+                borderRadius: '9px',
                 border: 'none',
                 cursor: 'pointer',
                 background:
@@ -218,84 +219,47 @@ export default function Membership({ plans = [] }) {
                     : 'transparent',
                 color: selectedBranch === 'vishrambag' ? '#FFFFFF' : '#475569',
                 fontWeight: 800,
-                fontSize: '0.92rem',
+                fontSize: '0.86rem',
                 boxShadow:
                   selectedBranch === 'vishrambag'
-                    ? '0 8px 20px rgba(0, 184, 74, 0.35)'
+                    ? '0 4px 12px rgba(0, 184, 74, 0.28)'
                     : 'none',
-                transition: 'all 0.25s ease',
+                transition: 'all 0.2s ease',
+                whiteSpace: 'nowrap',
               }}
             >
-              <Building2 size={18} />
-              <div style={{ textAlign: 'left' }}>
-                <div style={{ lineHeight: 1.2 }}>Vishrambag Branch</div>
-                <div
-                  style={{
-                    fontSize: '0.72rem',
-                    fontWeight: 600,
-                    opacity: selectedBranch === 'vishrambag' ? 0.92 : 0.7,
-                  }}
-                >
-                  7th Floor, R City Mall • 7798001777
-                </div>
-              </div>
+              <Building2 size={16} />
+              <span>Vishrambag Branch</span>
             </button>
 
             {/* Vijaynagar Branch Tab */}
             <button
               onClick={() => setSelectedBranch('branch2')}
               style={{
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
-                gap: '10px',
-                padding: '12px 22px',
-                borderRadius: '16px',
+                gap: '8px',
+                padding: '9px 18px',
+                borderRadius: '9px',
                 border: 'none',
                 cursor: 'pointer',
                 background:
                   selectedBranch === 'branch2'
-                    ? 'linear-gradient(135deg, #00D256 0%, #008A37 100%)'
+                    ? 'linear-gradient(135deg, #00C952 0%, #008A37 100%)'
                     : 'transparent',
                 color: selectedBranch === 'branch2' ? '#FFFFFF' : '#475569',
                 fontWeight: 800,
-                fontSize: '0.92rem',
+                fontSize: '0.86rem',
                 boxShadow:
                   selectedBranch === 'branch2'
-                    ? '0 8px 20px rgba(0, 184, 74, 0.35)'
+                    ? '0 4px 12px rgba(0, 184, 74, 0.28)'
                     : 'none',
-                transition: 'all 0.25s ease',
+                transition: 'all 0.2s ease',
+                whiteSpace: 'nowrap',
               }}
             >
-              <Sparkles size={18} />
-              <div style={{ textAlign: 'left' }}>
-                <div style={{ lineHeight: 1.2 }}>
-                  Vijaynagar Branch{' '}
-                  <span
-                    style={{
-                      fontSize: '0.7rem',
-                      padding: '2px 6px',
-                      borderRadius: '999px',
-                      backgroundColor:
-                        selectedBranch === 'branch2'
-                          ? 'rgba(255, 255, 255, 0.25)'
-                          : '#E2E8F0',
-                      color: selectedBranch === 'branch2' ? '#FFFFFF' : '#0F172A',
-                      fontWeight: 900,
-                    }}
-                  >
-                    Since 2012
-                  </span>
-                </div>
-                <div
-                  style={{
-                    fontSize: '0.72rem',
-                    fontWeight: 600,
-                    opacity: selectedBranch === 'branch2' ? 0.92 : 0.7,
-                  }}
-                >
-                  3rd Floor, Krishna Heights • 9172848777
-                </div>
-              </div>
+              <Sparkles size={16} />
+              <span>Vijaynagar Branch</span>
             </button>
           </div>
         </div>
@@ -305,9 +269,9 @@ export default function Membership({ plans = [] }) {
           style={{
             backgroundColor: '#F0FDF4',
             border: '1px solid rgba(0, 184, 74, 0.22)',
-            borderRadius: '16px',
-            padding: '14px 20px',
-            marginBottom: '32px',
+            borderRadius: '14px',
+            padding: '11px 18px',
+            marginBottom: '26px',
             display: 'flex',
             flexWrap: 'wrap',
             alignItems: 'center',

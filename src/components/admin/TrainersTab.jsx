@@ -308,6 +308,7 @@ export default function TrainersTab({ trainers, setTrainers, members, setMembers
     <div>
       {/* Header Row */}
       <div
+        className="tab-header-row"
         style={{
           display: 'flex',
           flexWrap: 'wrap',
@@ -318,7 +319,10 @@ export default function TrainersTab({ trainers, setTrainers, members, setMembers
         }}
       >
         <div>
-          <h2 style={{ fontSize: '1.55rem', fontWeight: 900, color: '#0F172A', marginBottom: '4px' }}>
+          <h2
+            className="tab-header-title"
+            style={{ fontSize: '1.55rem', fontWeight: 900, color: '#0F172A', marginBottom: '4px' }}
+          >
             Trainer Management
           </h2>
           <p style={{ fontSize: '0.88rem', color: '#64748B' }}>
@@ -326,7 +330,11 @@ export default function TrainersTab({ trainers, setTrainers, members, setMembers
           </p>
         </div>
         {isSuperAdmin && (
-          <button onClick={openAddModal} className="btn btn-primary btn-sm" style={{ borderRadius: '10px' }}>
+          <button
+            onClick={openAddModal}
+            className="btn btn-primary btn-sm tab-header-btn"
+            style={{ borderRadius: '10px' }}
+          >
             <UserPlus size={16} />
             <span>Add New Trainer</span>
           </button>
@@ -369,6 +377,7 @@ export default function TrainersTab({ trainers, setTrainers, members, setMembers
           return (
             <div
               key={t.id}
+              className="trainer-card"
               style={{
                 backgroundColor: '#FFFFFF',
                 border: '1.5px solid rgba(0, 184, 74, 0.16)',
@@ -379,7 +388,6 @@ export default function TrainersTab({ trainers, setTrainers, members, setMembers
                 justifyContent: 'space-between',
                 boxShadow: '0 8px 24px rgba(15, 23, 42, 0.05)',
                 width: '100%',
-                maxWidth: '400px',
               }}
             >
               <div>
@@ -452,7 +460,7 @@ export default function TrainersTab({ trainers, setTrainers, members, setMembers
                   }}
                 >
                   {t.email && (
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', backgroundColor: '#F8FAFC', padding: '4px 9px', borderRadius: '8px', border: '1px solid #E2E8F0' }} title="Firebase Auth Email">
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', backgroundColor: '#F8FAFC', padding: '4px 9px', borderRadius: '8px', border: '1px solid #E2E8F0', wordBreak: 'break-all' }} title="Firebase Auth Email">
                       <Mail size={12} color="#00B84A" /> {t.email}
                     </span>
                   )}
@@ -485,9 +493,9 @@ export default function TrainersTab({ trainers, setTrainers, members, setMembers
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     {(t.schedule || []).map((s, idx) => (
-                      <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: '#334155' }}>
+                      <div key={idx} className="trainer-schedule-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '4px 8px', fontSize: '0.78rem', color: '#334155' }}>
                         <span style={{ fontWeight: 700 }}>{s.shift} ({s.day})</span>
-                        <span style={{ color: '#008A38', fontWeight: 700 }}>{s.time}</span>
+                        <span style={{ color: '#008A38', fontWeight: 700, whiteSpace: 'nowrap' }}>{s.time}</span>
                       </div>
                     ))}
                   </div>
@@ -495,11 +503,12 @@ export default function TrainersTab({ trainers, setTrainers, members, setMembers
               </div>
 
               {/* Action Buttons */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr auto', gap: '6px', borderTop: '1px solid #F1F5F9', paddingTop: '14px' }}>
+              <div className="trainer-card-actions" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr auto', gap: '6px', borderTop: '1px solid #F1F5F9', paddingTop: '14px' }}>
                 <button
                   onClick={() => setAssignModalTrainer(t)}
+                  className="btn-action"
                   style={{
-                    padding: '8px 4px',
+                    padding: '9px 6px',
                     borderRadius: '8px',
                     background: 'linear-gradient(135deg, #00D256 0%, #008A37 100%)',
                     color: '#FFFFFF',
@@ -509,14 +518,17 @@ export default function TrainersTab({ trainers, setTrainers, members, setMembers
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '4px',
+                    border: 'none',
+                    cursor: 'pointer',
                   }}
                 >
-                  <Users size={12} /> Assign
+                  <Users size={12} /> <span>Assign</span>
                 </button>
                 <button
                   onClick={() => setScheduleModalTrainer(t)}
+                  className="btn-action"
                   style={{
-                    padding: '8px 4px',
+                    padding: '9px 6px',
                     borderRadius: '8px',
                     backgroundColor: '#EEF2FF',
                     color: '#172C83',
@@ -526,16 +538,19 @@ export default function TrainersTab({ trainers, setTrainers, members, setMembers
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '4px',
+                    border: 'none',
+                    cursor: 'pointer',
                   }}
                 >
-                  <Calendar size={12} /> Schedule
+                  <Calendar size={12} /> <span>Schedule</span>
                 </button>
                 {isSuperAdmin && (
                   <>
                     <button
                       onClick={() => openEditModal(t)}
+                      className="btn-action"
                       style={{
-                        padding: '8px 4px',
+                        padding: '9px 6px',
                         borderRadius: '8px',
                         backgroundColor: '#F1F5F9',
                         color: '#334155',
@@ -545,15 +560,18 @@ export default function TrainersTab({ trainers, setTrainers, members, setMembers
                         alignItems: 'center',
                         justifyContent: 'center',
                         gap: '4px',
+                        border: 'none',
+                        cursor: 'pointer',
                       }}
                     >
-                      <Edit3 size={12} /> Profile
+                      <Edit3 size={12} /> <span>Profile</span>
                     </button>
                     <button
                       onClick={() => handleDeleteTrainer(t)}
+                      className="btn-action-delete"
                       title="Delete Trainer from Firebase"
                       style={{
-                        padding: '8px 9px',
+                        padding: '9px 10px',
                         borderRadius: '8px',
                         backgroundColor: '#FEF2F2',
                         color: '#DC2626',
@@ -563,9 +581,12 @@ export default function TrainersTab({ trainers, setTrainers, members, setMembers
                         display: 'inline-flex',
                         alignItems: 'center',
                         justifyContent: 'center',
+                        gap: '5px',
+                        cursor: 'pointer',
                       }}
                     >
                       <Trash2 size={13} />
+                      <span className="delete-text-mobile">Delete</span>
                     </button>
                   </>
                 )}
@@ -699,7 +720,7 @@ export default function TrainersTab({ trainers, setTrainers, members, setMembers
               </div>
 
               {/* Name & Phone */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="admin-form-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 800, color: '#475569', marginBottom: '4px' }}>TRAINER FULL NAME *</label>
                   <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Aditya Sawant" style={{ width: '100%', padding: '10px', borderRadius: '9px', border: '1.5px solid #CBD5E1', fontSize: '0.86rem', boxSizing: 'border-box' }} />
@@ -730,7 +751,7 @@ export default function TrainersTab({ trainers, setTrainers, members, setMembers
 
               {/* Password Fields (Only for New Trainer creation) */}
               {!editingTrainer && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', padding: '12px', backgroundColor: '#F0FDF4', borderRadius: '12px', border: '1px solid #BBF7D0' }}>
+                <div className="admin-form-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', padding: '12px', backgroundColor: '#F0FDF4', borderRadius: '12px', border: '1px solid #BBF7D0' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 800, color: '#166534', marginBottom: '4px' }}>
                       PASSWORD (MIN 6 CHARS) *
@@ -770,7 +791,7 @@ export default function TrainersTab({ trainers, setTrainers, members, setMembers
               )}
 
               {/* Specialization & Branch */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '12px' }}>
+              <div className="admin-form-grid-2" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '12px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 800, color: '#475569', marginBottom: '4px' }}>SPECIALIZATION *</label>
                   <input
@@ -795,7 +816,7 @@ export default function TrainersTab({ trainers, setTrainers, members, setMembers
               </div>
 
               {/* Experience & Rating */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="admin-form-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 800, color: '#475569', marginBottom: '4px' }}>EXPERIENCE</label>
                   <input value={form.experience} onChange={(e) => setForm({ ...form, experience: e.target.value })} placeholder="e.g. 4 Years" style={{ width: '100%', padding: '10px', borderRadius: '9px', border: '1.5px solid #CBD5E1', fontSize: '0.86rem', boxSizing: 'border-box' }} />
@@ -964,7 +985,7 @@ export default function TrainersTab({ trainers, setTrainers, members, setMembers
               {isSuperAdmin ? (
                 <form onSubmit={handleAddShift} style={{ borderTop: '1px solid #E2E8F0', paddingTop: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#334155', textTransform: 'uppercase' }}>Add New Shift Slot</div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <div className="admin-form-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                     <input value={newShift.day} onChange={(e) => setNewShift({ ...newShift, day: e.target.value })} placeholder="Mon – Sat" style={{ padding: '9px 10px', borderRadius: '8px', border: '1.5px solid #CBD5E1', fontSize: '0.84rem' }} />
                     <select value={newShift.shift} onChange={(e) => setNewShift({ ...newShift, shift: e.target.value })} style={{ padding: '9px 10px', borderRadius: '8px', border: '1.5px solid #CBD5E1', fontSize: '0.84rem', backgroundColor: '#FFFFFF' }}>
                       <option value="Morning">Morning</option>
@@ -972,7 +993,7 @@ export default function TrainersTab({ trainers, setTrainers, members, setMembers
                       <option value="Evening">Evening</option>
                     </select>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '10px' }}>
+                  <div className="admin-form-grid-2" style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '10px' }}>
                     <input value={newShift.time} onChange={(e) => setNewShift({ ...newShift, time: e.target.value })} placeholder="05:00 PM – 09:00 PM" style={{ padding: '9px 10px', borderRadius: '8px', border: '1.5px solid #CBD5E1', fontSize: '0.84rem' }} />
                     <input value={newShift.slots} onChange={(e) => setNewShift({ ...newShift, slots: e.target.value })} placeholder="4 Open Slots" style={{ padding: '9px 10px', borderRadius: '8px', border: '1.5px solid #CBD5E1', fontSize: '0.84rem' }} />
                   </div>

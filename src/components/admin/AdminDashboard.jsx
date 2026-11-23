@@ -19,6 +19,7 @@ import {
 import {
   BRANCHES,
   INITIAL_PLANS,
+  INITIAL_ADDON_REVENUE,
 } from './initialData';
 import {
   seedInitialDataIfEmpty,
@@ -168,7 +169,12 @@ export default function AdminDashboard({ adminInfo: propAdminInfo, onLogout: pro
   const scopedAddons =
     effectiveBranchId === 'all'
       ? addonRevenue
-      : addonRevenue.filter((a) => a.branchId === effectiveBranchId);
+      : addonRevenue.filter(
+          (a) =>
+            a.branchId === effectiveBranchId ||
+            (effectiveBranchId === 'branch2' && a.branchId === 'vijaynagar') ||
+            (effectiveBranchId === 'vijaynagar' && a.branchId === 'branch2')
+        );
 
   const activeMembersCount = scopedMembers.filter((m) => m.status === 'Active').length;
   const expiringCount = scopedMembers.filter((m) => {
@@ -516,6 +522,7 @@ export default function AdminDashboard({ adminInfo: propAdminInfo, onLogout: pro
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         {/* Crisp White Top Header Bar */}
         <header
+          className="admin-header"
           style={{
             backgroundColor: '#FFFFFF',
             borderBottom: '1px solid #E2E8F0',
@@ -567,10 +574,11 @@ export default function AdminDashboard({ adminInfo: propAdminInfo, onLogout: pro
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <div className="admin-header-right" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
             {/* Super Admin Live Branch Switcher */}
             {isSuperAdmin && (
               <div
+                className="admin-branch-switcher"
                 style={{
                   display: 'inline-flex',
                   backgroundColor: '#F1F5F9',
@@ -581,14 +589,16 @@ export default function AdminDashboard({ adminInfo: propAdminInfo, onLogout: pro
                 }}
               >
                 {[
-                  { id: 'all', label: 'All Branches' },
-                  ...BRANCHES.map((b) => ({ id: b.id, label: b.shortName })),
+                  { id: 'all', shortLabel: 'All Branches', mobileLabel: 'All' },
+                  { id: 'vishrambag', shortLabel: 'Vishrambag', mobileLabel: 'Vishrambag' },
+                  { id: 'branch2', shortLabel: 'Vijaynagar', mobileLabel: 'Vijaynagar' },
                 ].map((opt) => {
                   const active = selectedBranch === opt.id;
                   return (
                     <button
                       key={opt.id}
                       onClick={() => setSelectedBranch(opt.id)}
+                      className={`branch-pill ${active ? 'active' : ''}`}
                       style={{
                         padding: '6px 12px',
                         borderRadius: '7px',
@@ -601,7 +611,8 @@ export default function AdminDashboard({ adminInfo: propAdminInfo, onLogout: pro
                         transition: 'all 0.2s ease',
                       }}
                     >
-                      {opt.label}
+                      <span className="branch-label-desktop">{opt.shortLabel}</span>
+                      <span className="branch-label-mobile">{opt.mobileLabel}</span>
                     </button>
                   );
                 })}
@@ -612,6 +623,7 @@ export default function AdminDashboard({ adminInfo: propAdminInfo, onLogout: pro
 
         {/* Active Module Area */}
         <main
+          className="admin-main-container"
           style={{
             padding: '26px 28px 60px',
             maxWidth: '1320px',
