@@ -37,10 +37,20 @@ service cloud.firestore {
 
     // 2. Members collection
     // Admins can read, create, update, delete members.
-    // Trainers can read members assigned to them.
+    // Authenticated mobile users can register themselves as Pending members and update their own uid/metrics without changing status.
     match /members/{memberId} {
       allow read: if isAuthenticated();
-      allow create, update, delete: if isAdmin();
+      allow create: if isAdmin() || (
+        isAuthenticated() &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.status == 'Pending'
+      );
+      allow update: if isAdmin() || (
+        isAuthenticated() &&
+        (resource.data.uid == request.auth.uid || resource.data.email == request.auth.token.email) &&
+        request.resource.data.status == resource.data.status
+      );
+      allow delete: if isAdmin();
     }
 
     // 3. Trainer Sessions collection
@@ -94,6 +104,30 @@ service cloud.firestore {
     // 8. Admin sessions collection
     match /admins/{adminId} {
       allow read, write: if isAdmin();
+    }
+
+    // 9. Users collection (Android app profiles & roles)
+    match /users/{userId} {
+      allow read, write: if isAdmin() || (isAuthenticated() && request.auth.uid == userId);
+    }
+
+    // 10. Member Progress (Body metrics & check-ins shared across Web & Android)
+    match /member_progress/{progressId} {
+      allow read, create, update: if isAuthenticated();
+      allow delete: if isAdmin();
+    }
+
+    // 11. Add-on Service Booking Requests (Created in Android, Approved/Rejected in Web Admin)
+    match /addon_requests/{requestId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && request.resource.data.memberUid == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // 12. Workout Videos Library
+    match /workout_videos/{videoId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
     }
   }
 }

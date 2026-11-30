@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import Navbar from './components/Navbar';
-import Footer from './components/Footer';
 import WhatsAppButton from './components/WhatsAppButton';
 import ScrollToTop from './components/ScrollToTop';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -23,10 +21,8 @@ import { subscribeToCollection, deduplicateById } from './services/firestoreServ
 
 function PublicLayout({ children }) {
   return (
-    <div className="respire-app" style={{ minHeight: '100vh', backgroundColor: '#FFFFFF', color: '#0F172A' }}>
-      <Navbar />
+    <div className="respire-app" style={{ minHeight: '100vh', backgroundColor: '#FFFFFF', color: '#071A10' }}>
       {children}
-      <Footer />
       <WhatsAppButton />
     </div>
   );

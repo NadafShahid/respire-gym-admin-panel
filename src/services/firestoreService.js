@@ -472,6 +472,30 @@ export async function updateInquiryStatusInFirestore(inquiryId, status) {
 }
 
 /**
+ * Updates an Android app add-on service booking request status ('Approved' / 'Rejected').
+ */
+export async function updateAddonRequestStatusInFirestore(requestId, status) {
+  const reqRef = doc(db, 'addon_requests', requestId);
+  await setDoc(reqRef, { status, updatedAt: serverTimestamp() }, { merge: true });
+}
+
+/**
+ * Syncs membershipStatus on the Android user profile document (`users/{uid}`).
+ */
+export async function syncUserMembershipStatus(uid, status) {
+  if (!uid) return;
+  const userRef = doc(db, 'users', uid);
+  await setDoc(
+    userRef,
+    {
+      membershipStatus: String(status).toLowerCase(),
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  );
+}
+
+/**
  * =========================================================================
  * TRAINER DASHBOARD: SESSIONS, WORKOUT NOTES & PROFILE OPERATIONS
  * =========================================================================

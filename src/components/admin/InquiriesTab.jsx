@@ -11,11 +11,26 @@ import {
   Search,
   Filter,
 } from 'lucide-react';
-import { updateInquiryStatusInFirestore } from '../../services/firestoreService';
+import { updateInquiryStatusInFirestore, updateAddonRequestStatusInFirestore } from '../../services/firestoreService';
 
-export default function InquiriesTab({ inquiries = [], setInquiries, activeBranchId = 'all', showToast }) {
+export default function InquiriesTab({ inquiries = [], setInquiries, addonRequests = [], setAddonRequests, activeBranchId = 'all', showToast }) {
   const [filterStatus, setFilterStatus] = useState('All');
   const [search, setSearch] = useState('');
+
+  const handleAddonBookingDecision = async (req, newStatus) => {
+    try {
+      await updateAddonRequestStatusInFirestore(req.id, newStatus);
+      if (setAddonRequests) {
+        setAddonRequests((prev) =>
+          prev.map((item) => (item.id === req.id ? { ...item, status: newStatus } : item))
+        );
+      }
+      showToast?.(`${req.serviceName} booking for ${req.memberName} marked "${newStatus}"`);
+    } catch (err) {
+      console.warn('Addon booking update notice:', err.message);
+      showToast?.(`Could not update booking: ${err.message}`);
+    }
+  };
 
   const filtered = inquiries
     .filter((inq) => {
@@ -62,6 +77,105 @@ export default function InquiriesTab({ inquiries = [], setInquiries, activeBranc
 
   return (
     <div>
+      {/* App Add-on Service Booking Requests (from Android App) */}
+      {addonRequests.length > 0 && (
+        <div style={{ marginBottom: '30px' }}>
+          <div style={{ marginBottom: '14px' }}>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: 900, color: '#0F172A', marginBottom: '4px' }}>
+              App Add-on Service Booking Requests
+            </h3>
+            <p style={{ color: '#64748B', fontSize: '0.86rem' }}>
+              Approve or reject slot requests submitted by members from the Respire Android app.
+            </p>
+          </div>
+          <div className="inquiries-cards-grid">
+            {addonRequests.map((req) => {
+              const isPending = (req.status || 'Pending') === 'Pending';
+              const isApproved = req.status === 'Approved';
+              return (
+                <div
+                  key={req.id}
+                  style={{
+                    backgroundColor: '#FFFFFF',
+                    borderRadius: '16px',
+                    border: isPending ? '1.5px solid #F59E0B' : '1px solid #E2E8F0',
+                    boxShadow: '0 4px 14px rgba(15, 23, 42, 0.04)',
+                    padding: '18px 20px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                  }}
+                >
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+                      <span
+                        style={{
+                          fontSize: '0.72rem',
+                          fontWeight: 800,
+                          padding: '4px 10px',
+                          borderRadius: '999px',
+                          backgroundColor: isApproved ? '#DCFCE7' : isPending ? '#FEF3C7' : '#FEE2E2',
+                          color: isApproved ? '#15803D' : isPending ? '#B45309' : '#B91C1C',
+                          textTransform: 'uppercase',
+                        }}
+                      >
+                        {req.status || 'Pending'}
+                      </span>
+                      <span style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 600 }}>
+                        {req.preferredTime || 'Flexible Slot'}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0F172A' }}>
+                      {req.serviceName || 'Add-on Service'}
+                    </div>
+                    <div style={{ fontSize: '0.84rem', color: '#334155', fontWeight: 600, marginTop: '4px' }}>
+                      {req.memberName || 'Gym Member'} {req.memberPhone ? `• ${req.memberPhone}` : ''}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px', paddingTop: '10px', borderTop: '1px solid #F1F5F9' }}>
+                    <button
+                      onClick={() => handleAddonBookingDecision(req, 'Approved')}
+                      disabled={isApproved}
+                      style={{
+                        flex: 1,
+                        padding: '8px 10px',
+                        borderRadius: '8px',
+                        backgroundColor: isApproved ? '#DCFCE7' : '#008A38',
+                        color: isApproved ? '#15803D' : '#FFFFFF',
+                        border: 'none',
+                        fontSize: '0.8rem',
+                        fontWeight: 800,
+                        cursor: isApproved ? 'default' : 'pointer',
+                      }}
+                    >
+                      Approve
+                    </button>
+                    <button
+                      onClick={() => handleAddonBookingDecision(req, 'Rejected')}
+                      disabled={req.status === 'Rejected'}
+                      style={{
+                        flex: 1,
+                        padding: '8px 10px',
+                        borderRadius: '8px',
+                        backgroundColor: '#FEF2F2',
+                        color: '#DC2626',
+                        border: '1px solid #FECACA',
+                        fontSize: '0.8rem',
+                        fontWeight: 800,
+                        cursor: req.status === 'Rejected' ? 'default' : 'pointer',
+                      }}
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <div
         className="tab-header-row"

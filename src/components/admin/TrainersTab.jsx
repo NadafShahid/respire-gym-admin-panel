@@ -21,7 +21,7 @@ import {
   AlertCircle,
   Sparkles,
 } from 'lucide-react';
-import { saveTrainerToFirestore, deleteTrainerFromFirestore } from '../../services/firestoreService';
+import { saveTrainerToFirestore, deleteTrainerFromFirestore, saveMemberToFirestore } from '../../services/firestoreService';
 import { createTrainerAuthAccount } from '../../services/trainerAuthService';
 
 export default function TrainersTab({ trainers, setTrainers, members, setMembers, activeBranchId = 'vishrambag', isSuperAdmin = false, showToast }) {
@@ -251,31 +251,47 @@ export default function TrainersTab({ trainers, setTrainers, members, setMembers
     }
   };
 
-  const toggleAssignMember = (memberId, trainerId) => {
+  const toggleAssignMember = async (memberId, trainerId) => {
+    const target = members.find((m) => m.id === memberId);
+    if (!target) return;
+    const nextTrainerId = target.trainerId === trainerId ? '' : trainerId;
+    const updatedMember = { ...target, trainerId: nextTrainerId };
+
     setMembers((prev) =>
-      prev.map((m) =>
-        m.id === memberId
-          ? { ...m, trainerId: m.trainerId === trainerId ? '' : trainerId }
-          : m
-      )
+      prev.map((m) => (m.id === memberId ? updatedMember : m))
     );
+
+    try {
+      await saveMemberToFirestore(updatedMember, members);
+      showToast?.(
+        nextTrainerId
+          ? `Assigned ${target.name} to trainer`
+          : `Unassigned ${target.name} from trainer`
+      );
+    } catch (err) {
+      console.warn('Firestore member assignment notice:', err.message);
+      showToast?.(`Could not save assignment: ${err.message}`);
+    }
   };
 
-  const handleAddShift = (e) => {
+  const handleAddShift = async (e) => {
     e.preventDefault();
     if (!scheduleModalTrainer) return;
+    const updatedSchedule = [...(scheduleModalTrainer.schedule || []), { ...newShift }];
+    const updatedTrainer = { ...scheduleModalTrainer, schedule: updatedSchedule };
+
     setTrainers((prev) =>
-      prev.map((t) =>
-        t.id === scheduleModalTrainer.id
-          ? { ...t, schedule: [...t.schedule, { ...newShift }] }
-          : t
-      )
+      prev.map((t) => (t.id === scheduleModalTrainer.id ? updatedTrainer : t))
     );
-    setScheduleModalTrainer((prev) => ({
-      ...prev,
-      schedule: [...prev.schedule, { ...newShift }],
-    }));
-    showToast(`Added ${newShift.shift} shift to ${scheduleModalTrainer.name}'s schedule`);
+    setScheduleModalTrainer(updatedTrainer);
+
+    try {
+      await saveTrainerToFirestore(updatedTrainer);
+      showToast?.(`Added ${newShift.shift} shift to ${scheduleModalTrainer.name}'s schedule`);
+    } catch (err) {
+      console.warn('Firestore shift save notice:', err.message);
+      showToast?.(`Shift updated locally (sync error: ${err.message})`);
+    }
   };
 
   const handleDeleteTrainer = async (trainer) => {
@@ -294,14 +310,23 @@ export default function TrainersTab({ trainers, setTrainers, members, setMembers
     }
   };
 
-  const handleRemoveShift = (idx) => {
+  const handleRemoveShift = async (idx) => {
     if (!scheduleModalTrainer) return;
-    const updatedSchedule = scheduleModalTrainer.schedule.filter((_, i) => i !== idx);
+    const updatedSchedule = (scheduleModalTrainer.schedule || []).filter((_, i) => i !== idx);
+    const updatedTrainer = { ...scheduleModalTrainer, schedule: updatedSchedule };
+
     setTrainers((prev) =>
-      prev.map((t) => (t.id === scheduleModalTrainer.id ? { ...t, schedule: updatedSchedule } : t))
+      prev.map((t) => (t.id === scheduleModalTrainer.id ? updatedTrainer : t))
     );
-    setScheduleModalTrainer((prev) => ({ ...prev, schedule: updatedSchedule }));
-    showToast(`Removed shift from ${scheduleModalTrainer.name}'s schedule`);
+    setScheduleModalTrainer(updatedTrainer);
+
+    try {
+      await saveTrainerToFirestore(updatedTrainer);
+      showToast?.(`Removed shift from ${scheduleModalTrainer.name}'s schedule`);
+    } catch (err) {
+      console.warn('Firestore shift removal notice:', err.message);
+      showToast?.(`Shift updated locally (sync error: ${err.message})`);
+    }
   };
 
   return (

@@ -16,11 +16,13 @@ import {
   CheckCircle2,
   Trash2,
 } from 'lucide-react';
-import { saveMemberToFirestore, updateMemberStatusInFirestore, deleteMemberFromFirestore, deduplicateById } from '../../services/firestoreService';
+import { saveMemberToFirestore, updateMemberStatusInFirestore, deleteMemberFromFirestore, deduplicateById, syncUserMembershipStatus } from '../../services/firestoreService';
 
 function getDaysRemaining(expiryDate) {
-  const today = new Date('2026-11-18');
+  if (!expiryDate) return null;
+  const today = new Date();
   const exp = new Date(expiryDate);
+  if (Number.isNaN(exp.getTime())) return null;
   return Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
 }
 
@@ -312,10 +314,49 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
   };
 
   const toggleMemberStatus = async (member) => {
+    if (member.status === 'Pending') {
+      const todayStr = new Date().toISOString().split('T')[0];
+      const nextJoinDate = member.joinDate || todayStr;
+      const nextExpiryDate = member.expiryDate || addMonths(nextJoinDate, 1);
+      const nextPlanName =
+        !member.planName || member.planName === 'Pending Approval'
+          ? '1 Month Membership'
+          : member.planName;
+
+      const approvedMember = {
+        ...member,
+        status: 'Active',
+        joinDate: nextJoinDate,
+        expiryDate: nextExpiryDate,
+        planName: nextPlanName,
+      };
+
+      await saveMemberToFirestore(approvedMember, members).catch((err) =>
+        console.warn('Firestore member approval notice:', err.message)
+      );
+      if (member.uid) {
+        await syncUserMembershipStatus(member.uid, 'active').catch((err) =>
+          console.warn('User status sync notice:', err.message)
+        );
+      }
+
+      setMembers((prev) =>
+        prev.map((m) => (m.id === member.id ? approvedMember : m))
+      );
+      showToast(`Approved member ${member.name}`);
+      return;
+    }
+
     const nextStatus = member.status === 'Active' ? 'Deactivated' : 'Active';
     await updateMemberStatusInFirestore(member.id, nextStatus).catch((err) =>
       console.warn('Firestore member status notice:', err.message)
     );
+    if (member.uid) {
+      await syncUserMembershipStatus(
+        member.uid,
+        nextStatus === 'Active' ? 'active' : 'inactive'
+      ).catch((err) => console.warn('User status sync notice:', err.message));
+    }
     setMembers((prev) => prev.map((m) => (m.id === member.id ? { ...m, status: nextStatus } : m)));
     showToast(`${member.name} account ${nextStatus === 'Active' ? 'reactivated' : 'deactivated'}`);
   };
@@ -328,16 +369,17 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
   const filteredMembers = members.filter((m) => {
     const q = search.toLowerCase();
     const matchesSearch =
-      m.name.toLowerCase().includes(q) ||
-      m.id.toLowerCase().includes(q) ||
-      m.phone.toLowerCase().includes(q) ||
-      m.planName.toLowerCase().includes(q);
+      (m.name || '').toLowerCase().includes(q) ||
+      (m.id || '').toLowerCase().includes(q) ||
+      (m.phone || '').toLowerCase().includes(q) ||
+      (m.planName || '').toLowerCase().includes(q);
     if (!matchesSearch) return false;
 
     const days = getDaysRemaining(m.expiryDate);
+    if (statusFilter === 'Pending') return m.status === 'Pending';
     if (statusFilter === 'Active') return m.status === 'Active';
     if (statusFilter === 'Deactivated') return m.status === 'Deactivated';
-    if (statusFilter === 'Expiring Soon') return m.status === 'Active' && days <= 15;
+    if (statusFilter === 'Expiring Soon') return m.status === 'Active' && days !== null && days <= 15;
     return true;
   });
 
@@ -471,7 +513,7 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
         </div>
 
         <div className="admin-filter-pills" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          {['All', 'Active', 'Expiring Soon', 'Deactivated'].map((tab) => {
+          {['All', 'Pending', 'Active', 'Expiring Soon', 'Deactivated'].map((tab) => {
             const active = statusFilter === tab;
             return (
               <button
@@ -528,8 +570,8 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
               ) : (
                 deduplicateById(filteredMembers).map((m, idx) => {
                   const days = getDaysRemaining(m.expiryDate);
-                  const isExpiring = m.status === 'Active' && days <= 15 && days >= 0;
-                  const isExpired = m.status === 'Active' && days < 0;
+                  const isExpiring = m.status === 'Active' && days !== null && days <= 15 && days >= 0;
+                  const isExpired = m.status === 'Active' && days !== null && days < 0;
 
                   return (
                     <tr key={`${m.id || 'mem'}-${idx}`} style={{ borderBottom: '1px solid #F1F5F9', transition: 'background 0.15s' }}>
@@ -590,11 +632,15 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
 
                       <td style={{ padding: '15px 18px', whiteSpace: 'nowrap' }}>
                         <div style={{ fontSize: '0.86rem', fontWeight: 700, color: isExpired ? '#DC2626' : isExpiring ? '#D97706' : '#0F172A' }}>
-                          {m.expiryDate}
+                          {m.expiryDate || 'Not Set'}
                         </div>
-                        <div style={{ fontSize: '0.74rem', color: isExpired ? '#DC2626' : isExpiring ? '#D97706' : '#64748B', fontWeight: 600 }}>
-                          {m.status === 'Deactivated'
+                        <div style={{ fontSize: '0.74rem', color: isExpired ? '#DC2626' : isExpiring ? '#D97706' : m.status === 'Pending' ? '#B45309' : '#64748B', fontWeight: 600 }}>
+                          {m.status === 'Pending'
+                            ? 'Awaiting Approval'
+                            : m.status === 'Deactivated'
                             ? 'Account Closed'
+                            : days === null
+                            ? 'No Expiry Set'
                             : isExpired
                             ? `Expired ${Math.abs(days)}d ago`
                             : `${days} days left`}
@@ -610,8 +656,18 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
                             borderRadius: '999px',
                             fontSize: '0.74rem',
                             fontWeight: 800,
-                            backgroundColor: m.status === 'Active' ? '#DCFCE7' : '#FEE2E2',
-                            color: m.status === 'Active' ? '#15803D' : '#B91C1C',
+                            backgroundColor:
+                              m.status === 'Active'
+                                ? '#DCFCE7'
+                                : m.status === 'Pending'
+                                ? '#FEF3C7'
+                                : '#FEE2E2',
+                            color:
+                              m.status === 'Active'
+                                ? '#15803D'
+                                : m.status === 'Pending'
+                                ? '#B45309'
+                                : '#B91C1C',
                           }}
                         >
                           {m.status}
@@ -682,11 +738,23 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
                             <Edit3 size={15} />
                           </button>
 
-                          {/* 3. Deactivate / Activate Button (Icon only) */}
+                          {/* 3. Approve / Deactivate / Reactivate Button (Icon only) */}
                           <button
                             onClick={() => toggleMemberStatus(m)}
-                            title={m.status === 'Active' ? 'Deactivate Account' : 'Reactivate Account'}
-                            aria-label={m.status === 'Active' ? 'Deactivate Account' : 'Reactivate Account'}
+                            title={
+                              m.status === 'Pending'
+                                ? 'Approve Pending Member'
+                                : m.status === 'Active'
+                                ? 'Deactivate Account'
+                                : 'Reactivate Account'
+                            }
+                            aria-label={
+                              m.status === 'Pending'
+                                ? 'Approve Pending Member'
+                                : m.status === 'Active'
+                                ? 'Deactivate Account'
+                                : 'Reactivate Account'
+                            }
                             style={{
                               width: '32px',
                               height: '32px',

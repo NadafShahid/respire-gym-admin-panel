@@ -75,6 +75,7 @@ export default function AdminDashboard({ adminInfo: propAdminInfo, onLogout: pro
   const [trainers, setTrainers] = useState([]);
   const [addonRevenue, setAddonRevenue] = useState([]);
   const [inquiries, setInquiries] = useState([]);
+  const [addonRequests, setAddonRequests] = useState([]);
 
   // Managed plans (synced live from Firestore)
   const [localPlans, setLocalPlans] = useState(INITIAL_PLANS);
@@ -132,12 +133,18 @@ export default function AdminDashboard({ adminInfo: propAdminInfo, onLogout: pro
       setInquiries(deduplicateById(data || []));
     });
 
+    // 7. Subscribe to Firestore addon_requests collection (Android app booking approvals)
+    const unsubAddonRequests = subscribeToCollection('addon_requests', (data) => {
+      setAddonRequests(deduplicateById(data || []));
+    });
+
     return () => {
       if (unsubMembers) unsubMembers();
       if (unsubTrainers) unsubTrainers();
       if (unsubPlans) unsubPlans();
       if (unsubAddons) unsubAddons();
       if (unsubInquiries) unsubInquiries();
+      if (unsubAddonRequests) unsubAddonRequests();
     };
   }, []);
 
@@ -177,21 +184,29 @@ export default function AdminDashboard({ adminInfo: propAdminInfo, onLogout: pro
         );
 
   const activeMembersCount = scopedMembers.filter((m) => m.status === 'Active').length;
+  const pendingMembersCount = scopedMembers.filter((m) => m.status === 'Pending').length;
   const expiringCount = scopedMembers.filter((m) => {
-    if (m.status !== 'Active') return false;
+    if (m.status !== 'Active' || !m.expiryDate) return false;
     const diff = Math.ceil(
-      (new Date(m.expiryDate) - new Date('2026-11-18')) / (1000 * 60 * 60 * 24)
+      (new Date(m.expiryDate) - new Date()) / (1000 * 60 * 60 * 24)
     );
     return diff <= 15;
   }).length;
 
   const newInquiriesCount = inquiries.filter((inq) => inq.status === 'New').length;
+  const pendingBookingsCount = addonRequests.filter((r) => r.status === 'Pending').length;
+  const totalNewLeads = newInquiriesCount + pendingBookingsCount;
 
   const navItems = [
     ...(isSuperAdmin
       ? [{ id: 'branches', label: 'Branches & Managers', icon: Building2, badge: BRANCHES.length }]
       : []),
-    { id: 'members', label: 'Member Management', icon: Users, badge: activeMembersCount },
+    {
+      id: 'members',
+      label: 'Member Management',
+      icon: Users,
+      badge: pendingMembersCount > 0 ? `${pendingMembersCount} Pending` : activeMembersCount,
+    },
     {
       id: 'plans',
       label: 'Plans & Renewals',
@@ -203,7 +218,7 @@ export default function AdminDashboard({ adminInfo: propAdminInfo, onLogout: pro
       id: 'inquiries',
       label: 'Website Inquiries',
       icon: MessageSquare,
-      badge: newInquiriesCount > 0 ? `${newInquiriesCount} New` : null,
+      badge: totalNewLeads > 0 ? `${totalNewLeads} New` : null,
     },
     { id: 'analytics', label: 'Revenue & Analytics', icon: BarChart3, badge: null },
     ...(isSuperAdmin
@@ -660,6 +675,7 @@ export default function AdminDashboard({ adminInfo: propAdminInfo, onLogout: pro
               setMembers={setMembers}
               showToast={showToast}
               isSuperAdmin={isSuperAdmin}
+              activeBranchId={effectiveBranchId}
             />
           )}
 
@@ -679,6 +695,8 @@ export default function AdminDashboard({ adminInfo: propAdminInfo, onLogout: pro
             <InquiriesTab
               inquiries={inquiries}
               setInquiries={setInquiries}
+              addonRequests={addonRequests}
+              setAddonRequests={setAddonRequests}
               activeBranchId={effectiveBranchId}
               showToast={showToast}
             />

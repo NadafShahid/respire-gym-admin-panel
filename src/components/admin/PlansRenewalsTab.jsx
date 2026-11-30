@@ -77,25 +77,53 @@ const DEFAULT_PT_RATES = {
 };
 
 function getDaysRemaining(expiryDate) {
-  const today = new Date('2026-11-18');
+  if (!expiryDate) return 0;
+  const today = new Date();
   const exp = new Date(expiryDate);
+  if (Number.isNaN(exp.getTime())) return 0;
   return Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
 }
 
 function addMonths(dateStr, months) {
   const base = new Date(dateStr);
-  const today = new Date('2026-11-18');
-  const start = base > today ? base : today;
+  const today = new Date();
+  const start = !Number.isNaN(base.getTime()) && base > today ? base : today;
   start.setMonth(start.getMonth() + Number(months || 1));
   return start.toISOString().split('T')[0];
 }
 
-export default function PlansRenewalsTab({ plans, setPlans, members, setMembers, showToast, isSuperAdmin = false }) {
+export default function PlansRenewalsTab({
+  plans,
+  setPlans,
+  members,
+  setMembers,
+  showToast,
+  isSuperAdmin = false,
+  activeBranchId = 'all',
+}) {
+  const isBranchLocked = !isSuperAdmin || activeBranchId !== 'all';
+  const defaultBranch = isBranchLocked ? activeBranchId : 'all';
   const [renewalFilter, setRenewalFilter] = useState('Expiring');
-  const [planBranchFilter, setPlanBranchFilter] = useState('all');
+  const [planBranchFilter, setPlanBranchFilter] = useState(defaultBranch);
   const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState(null);
   const [isSavingPlan, setIsSavingPlan] = useState(false);
+
+  useEffect(() => {
+    if (isBranchLocked) {
+      setPlanBranchFilter(activeBranchId);
+    }
+  }, [activeBranchId, isBranchLocked]);
+
+  const currentFilter = isBranchLocked ? activeBranchId : planBranchFilter;
+
+  const displayedPlans = plans.filter((plan) => {
+    if (currentFilter === 'all') return true;
+    if (currentFilter === 'branch2' || currentFilter === 'vijaynagar') {
+      return plan.branchId === 'branch2' || plan.branchId === 'vijaynagar';
+    }
+    return plan.branchId === 'vishrambag' || !plan.branchId;
+  });
 
   // PT Fee Structure states
   const [ptRates, setPtRates] = useState(DEFAULT_PT_RATES);
@@ -274,7 +302,7 @@ export default function PlansRenewalsTab({ plans, setPlans, members, setMembers,
     }
     setEditingPlan(null);
     setPlanForm({
-      branchId: planBranchFilter !== 'all' ? planBranchFilter : 'vishrambag',
+      branchId: currentFilter !== 'all' ? currentFilter : 'vishrambag',
       durationLabel: '2 Months',
       name: '2 Months Membership',
       durationMonths: 2,
@@ -517,101 +545,146 @@ export default function PlansRenewalsTab({ plans, setPlans, members, setMembers,
           >
             <div>
               <div style={{ fontSize: '1.05rem', fontWeight: 900, lineHeight: 1.3 }}>
-                <span className="desktop-only-text">RESPIRE FITNESS — </span>Membership Fee Structure
+                {isBranchLocked ? (
+                  currentFilter === 'branch2' || currentFilter === 'vijaynagar'
+                    ? 'Vijaynagar Branch — Fee Structure'
+                    : 'Vishrambag Branch — Fee Structure'
+                ) : (
+                  <>
+                    <span className="desktop-only-text">RESPIRE FITNESS — </span>Membership Fee Structure
+                  </>
+                )}
               </div>
               <div style={{ fontSize: '0.74rem', color: '#D1FAE5', fontWeight: 600, marginTop: '2px' }}>
                 {isSuperAdmin
                   ? 'Live pricing table synced with your website • Edit, Delete, or Add tiers anytime'
+                  : isBranchLocked
+                  ? currentFilter === 'branch2' || currentFilter === 'vijaynagar'
+                    ? 'Official plans for Vijaynagar Branch (Krishna Heights) • View-only mode for Branch Managers'
+                    : 'Official plans for Vishrambag Branch (R City Mall) • View-only mode for Branch Managers'
                   : 'Live pricing table synced with website • View-only mode for Branch Managers'}
               </div>
             </div>
           </div>
 
-          {/* Branch Filter Tabs for Plans */}
-          <div
-            className="plans-branch-filter-bar"
-            style={{
-              padding: '10px 16px',
-              backgroundColor: '#F8FAFC',
-              borderBottom: '1px solid #E2E8F0',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-            }}
-          >
-            <span
-              className="plans-filter-label"
+          {/* Branch Filter Tabs for Plans (Super Admin All Branches only) */}
+          {!isBranchLocked ? (
+            <div
+              className="plans-branch-filter-bar"
               style={{
-                fontSize: '0.74rem',
-                fontWeight: 800,
-                color: '#64748B',
-                textTransform: 'uppercase',
-                marginRight: '4px',
-                whiteSpace: 'nowrap',
+                padding: '10px 16px',
+                backgroundColor: '#F8FAFC',
+                borderBottom: '1px solid #E2E8F0',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
               }}
             >
-              Filter By Branch:
-            </span>
-            <div className="plans-filter-pills-group" style={{ display: 'flex', gap: '6px', flex: 1 }}>
-              <button
-                onClick={() => setPlanBranchFilter('all')}
-                className="plans-filter-pill-btn"
+              <span
+                className="plans-filter-label"
                 style={{
-                  padding: '6px 14px',
-                  borderRadius: '999px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  fontSize: '0.76rem',
+                  fontSize: '0.74rem',
                   fontWeight: 800,
-                  backgroundColor: planBranchFilter === 'all' ? '#0F172A' : '#E2E8F0',
-                  color: planBranchFilter === 'all' ? '#FFFFFF' : '#475569',
-                  textAlign: 'center',
-                  transition: 'all 0.15s ease',
+                  color: '#64748B',
+                  textTransform: 'uppercase',
+                  marginRight: '4px',
+                  whiteSpace: 'nowrap',
                 }}
               >
-                <span className="plans-filter-full-label">All Branches ({plans.length})</span>
-                <span className="plans-filter-short-label">All ({plans.length})</span>
-              </button>
-              <button
-                onClick={() => setPlanBranchFilter('vishrambag')}
-                className="plans-filter-pill-btn"
-                style={{
-                  padding: '6px 14px',
-                  borderRadius: '999px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  fontSize: '0.76rem',
-                  fontWeight: 800,
-                  backgroundColor: planBranchFilter === 'vishrambag' ? '#008A38' : '#E2E8F0',
-                  color: planBranchFilter === 'vishrambag' ? '#FFFFFF' : '#475569',
-                  textAlign: 'center',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                <span className="plans-filter-full-label">Vishrambag ({plans.filter((p) => p.branchId === 'vishrambag' || !p.branchId).length})</span>
-                <span className="plans-filter-short-label">Vishrambag ({plans.filter((p) => p.branchId === 'vishrambag' || !p.branchId).length})</span>
-              </button>
-              <button
-                onClick={() => setPlanBranchFilter('branch2')}
-                className="plans-filter-pill-btn"
-                style={{
-                  padding: '6px 14px',
-                  borderRadius: '999px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  fontSize: '0.76rem',
-                  fontWeight: 800,
-                  backgroundColor: planBranchFilter === 'branch2' ? '#172C83' : '#E2E8F0',
-                  color: planBranchFilter === 'branch2' ? '#FFFFFF' : '#475569',
-                  textAlign: 'center',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                <span className="plans-filter-full-label">Vijaynagar ({plans.filter((p) => p.branchId === 'branch2' || p.branchId === 'vijaynagar').length})</span>
-                <span className="plans-filter-short-label">Vijaynagar ({plans.filter((p) => p.branchId === 'branch2' || p.branchId === 'vijaynagar').length})</span>
-              </button>
+                Filter By Branch:
+              </span>
+              <div className="plans-filter-pills-group" style={{ display: 'flex', gap: '6px', flex: 1 }}>
+                <button
+                  onClick={() => setPlanBranchFilter('all')}
+                  className="plans-filter-pill-btn"
+                  style={{
+                    padding: '6px 14px',
+                    borderRadius: '999px',
+                    border: 'none',
+                    cursor: 'pointer',
+                    fontSize: '0.76rem',
+                    fontWeight: 800,
+                    backgroundColor: planBranchFilter === 'all' ? '#0F172A' : '#E2E8F0',
+                    color: planBranchFilter === 'all' ? '#FFFFFF' : '#475569',
+                    textAlign: 'center',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  <span className="plans-filter-full-label">All Branches ({plans.length})</span>
+                  <span className="plans-filter-short-label">All ({plans.length})</span>
+                </button>
+                <button
+                  onClick={() => setPlanBranchFilter('vishrambag')}
+                  className="plans-filter-pill-btn"
+                  style={{
+                    padding: '6px 14px',
+                    borderRadius: '999px',
+                    border: 'none',
+                    cursor: 'pointer',
+                    fontSize: '0.76rem',
+                    fontWeight: 800,
+                    backgroundColor: planBranchFilter === 'vishrambag' ? '#008A38' : '#E2E8F0',
+                    color: planBranchFilter === 'vishrambag' ? '#FFFFFF' : '#475569',
+                    textAlign: 'center',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  <span className="plans-filter-full-label">Vishrambag ({plans.filter((p) => p.branchId === 'vishrambag' || !p.branchId).length})</span>
+                  <span className="plans-filter-short-label">Vishrambag ({plans.filter((p) => p.branchId === 'vishrambag' || !p.branchId).length})</span>
+                </button>
+                <button
+                  onClick={() => setPlanBranchFilter('branch2')}
+                  className="plans-filter-pill-btn"
+                  style={{
+                    padding: '6px 14px',
+                    borderRadius: '999px',
+                    border: 'none',
+                    cursor: 'pointer',
+                    fontSize: '0.76rem',
+                    fontWeight: 800,
+                    backgroundColor: planBranchFilter === 'branch2' ? '#172C83' : '#E2E8F0',
+                    color: planBranchFilter === 'branch2' ? '#FFFFFF' : '#475569',
+                    textAlign: 'center',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  <span className="plans-filter-full-label">Vijaynagar ({plans.filter((p) => p.branchId === 'branch2' || p.branchId === 'vijaynagar').length})</span>
+                  <span className="plans-filter-short-label">Vijaynagar ({plans.filter((p) => p.branchId === 'branch2' || p.branchId === 'vijaynagar').length})</span>
+                </button>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div
+              style={{
+                padding: '10px 18px',
+                backgroundColor: '#F8FAFC',
+                borderBottom: '1px solid #E2E8F0',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+              }}
+            >
+              <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase' }}>
+                Active Branch:
+              </span>
+              <span
+                style={{
+                  fontSize: '0.78rem',
+                  fontWeight: 800,
+                  padding: '3px 10px',
+                  borderRadius: '999px',
+                  backgroundColor: currentFilter === 'branch2' || currentFilter === 'vijaynagar' ? '#EEF2FF' : '#ECFDF3',
+                  color: currentFilter === 'branch2' || currentFilter === 'vijaynagar' ? '#172C83' : '#008A38',
+                  border: currentFilter === 'branch2' || currentFilter === 'vijaynagar' ? '1px solid #C7D2FE' : '1px solid #A7F3D0',
+                }}
+              >
+                {currentFilter === 'branch2' || currentFilter === 'vijaynagar' ? 'Vijaynagar Branch' : 'Vishrambag Branch'}
+              </span>
+              <span style={{ fontSize: '0.76rem', color: '#64748B' }}>
+                ({displayedPlans.length} active plans)
+              </span>
+            </div>
+          )}
 
           {/* Desktop Table View */}
           <div className="plans-table-desktop admin-table-container" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
@@ -629,30 +702,14 @@ export default function PlansRenewalsTab({ plans, setPlans, members, setMembers,
                 </tr>
               </thead>
               <tbody>
-                {plans
-                  .filter((plan) => {
-                    if (planBranchFilter === 'all') return true;
-                    if (planBranchFilter === 'branch2') {
-                      return plan.branchId === 'branch2' || plan.branchId === 'vijaynagar';
-                    }
-                    return plan.branchId === 'vishrambag' || !plan.branchId;
-                  })
-                  .length === 0 ? (
+                {displayedPlans.length === 0 ? (
                   <tr>
                     <td colSpan={isSuperAdmin ? 6 : 5} style={{ padding: '28px', textAlign: 'center', color: '#64748B' }}>
-                      {isSuperAdmin ? 'No plans added yet. Click "Add New Plan" to create one.' : 'No plans registered yet.'}
+                      {isSuperAdmin ? 'No plans added yet. Click "Add New Plan" to create one.' : 'No plans registered yet for this branch.'}
                     </td>
                   </tr>
                 ) : (
-                  plans
-                    .filter((plan) => {
-                      if (planBranchFilter === 'all') return true;
-                      if (planBranchFilter === 'branch2') {
-                        return plan.branchId === 'branch2' || plan.branchId === 'vijaynagar';
-                      }
-                      return plan.branchId === 'vishrambag' || !plan.branchId;
-                    })
-                    .map((plan) => {
+                  displayedPlans.map((plan) => {
                     const isVijaynagar = plan.branchId === 'branch2' || plan.branchId === 'vijaynagar';
                     const durationText =
                       plan.durationLabel ||
@@ -803,28 +860,12 @@ export default function PlansRenewalsTab({ plans, setPlans, members, setMembers,
 
           {/* Mobile Clean Plans List (Compact & Non-Cluttered) */}
           <div className="plans-cards-mobile">
-            {plans
-              .filter((plan) => {
-                if (planBranchFilter === 'all') return true;
-                if (planBranchFilter === 'branch2') {
-                  return plan.branchId === 'branch2' || plan.branchId === 'vijaynagar';
-                }
-                return plan.branchId === 'vishrambag' || !plan.branchId;
-              })
-              .length === 0 ? (
+            {displayedPlans.length === 0 ? (
               <div style={{ padding: '24px', textAlign: 'center', color: '#64748B', fontSize: '0.88rem' }}>
                 {isSuperAdmin ? 'No plans added yet. Click "Add New Plan" to create one.' : 'No plans registered yet.'}
               </div>
             ) : (
-              plans
-                .filter((plan) => {
-                  if (planBranchFilter === 'all') return true;
-                  if (planBranchFilter === 'branch2') {
-                    return plan.branchId === 'branch2' || plan.branchId === 'vijaynagar';
-                  }
-                  return plan.branchId === 'vishrambag' || !plan.branchId;
-                })
-                .map((plan) => {
+              displayedPlans.map((plan) => {
                 const isVijaynagar = plan.branchId === 'branch2' || plan.branchId === 'vijaynagar';
                 const durationText =
                   plan.durationLabel ||
@@ -1002,7 +1043,11 @@ export default function PlansRenewalsTab({ plans, setPlans, members, setMembers,
                 Official Personal Training (PT) Fee Structure
               </div>
               <div style={{ fontSize: '0.76rem', color: '#94A3B8' }}>
-                Branch-specific 1-on-1 coaching rates for Vishrambag & Vijaynagar
+                {currentFilter === 'vishrambag'
+                  ? 'Official 1-on-1 coaching rates for Vishrambag Branch (R City Mall)'
+                  : currentFilter === 'branch2' || currentFilter === 'vijaynagar'
+                  ? 'Official 1-on-1 coaching rates for Vijaynagar Branch (Krishna Heights)'
+                  : 'Branch-specific 1-on-1 coaching rates for Vishrambag & Vijaynagar'}
               </div>
             </div>
           </div>
@@ -1012,115 +1057,119 @@ export default function PlansRenewalsTab({ plans, setPlans, members, setMembers,
           style={{
             padding: '22px',
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+            gridTemplateColumns: currentFilter === 'all' ? 'repeat(auto-fit, minmax(280px, 1fr))' : '1fr',
             gap: '20px',
           }}
         >
           {/* Vishrambag Branch Box */}
-          <div
-            style={{
-              padding: '18px 20px',
-              borderRadius: '16px',
-              backgroundColor: '#F4FBF7',
-              border: '1.5px solid rgba(0, 184, 74, 0.25)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
-              <div style={{ fontWeight: 900, fontSize: '1.05rem', color: '#008A38' }}>
-                Vishrambag Branch (R City Mall)
-              </div>
-              <span style={{ fontSize: '0.72rem', fontWeight: 800, padding: '3px 8px', borderRadius: '6px', backgroundColor: '#ECFDF3', color: '#008A38' }}>
-                Phone: 7798001777
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {(ptRates.vishrambag?.categories || []).map((cat) => (
-                <div
-                  key={cat.id}
-                  style={{
-                    padding: '12px 14px',
-                    borderRadius: '12px',
-                    backgroundColor: '#FFFFFF',
-                    border: cat.isPremium ? '1.5px solid #00C952' : '1px solid #D1FAE5',
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                    <span style={{ fontWeight: 800, fontSize: '0.9rem', color: '#0F172A' }}>{cat.title}</span>
-                    <span
-                      style={{
-                        fontSize: '0.72rem',
-                        color: '#008A38',
-                        fontWeight: cat.isPremium ? 800 : 700,
-                        backgroundColor: cat.isPremium ? '#ECFDF3' : 'transparent',
-                        padding: cat.isPremium ? '2px 6px' : '0',
-                        borderRadius: '4px',
-                      }}
-                    >
-                      {cat.badge}
-                    </span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px', fontSize: '0.84rem', color: '#334155', fontWeight: 600 }}>
-                    <span>• Alternate Days: <strong>₹{(cat.alternatePrice || 0).toLocaleString('en-IN')}/-</strong></span>
-                    <span>• Daily Training: <strong>₹{(cat.dailyPrice || 0).toLocaleString('en-IN')}/-</strong></span>
-                  </div>
+          {(currentFilter === 'all' || currentFilter === 'vishrambag') && (
+            <div
+              style={{
+                padding: '18px 20px',
+                borderRadius: '16px',
+                backgroundColor: '#F4FBF7',
+                border: '1.5px solid rgba(0, 184, 74, 0.25)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
+                <div style={{ fontWeight: 900, fontSize: '1.05rem', color: '#008A38' }}>
+                  Vishrambag Branch (R City Mall)
                 </div>
-              ))}
+                <span style={{ fontSize: '0.72rem', fontWeight: 800, padding: '3px 8px', borderRadius: '6px', backgroundColor: '#ECFDF3', color: '#008A38' }}>
+                  Phone: 7798001777
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {(ptRates.vishrambag?.categories || []).map((cat) => (
+                  <div
+                    key={cat.id}
+                    style={{
+                      padding: '12px 14px',
+                      borderRadius: '12px',
+                      backgroundColor: '#FFFFFF',
+                      border: cat.isPremium ? '1.5px solid #00C952' : '1px solid #D1FAE5',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                      <span style={{ fontWeight: 800, fontSize: '0.9rem', color: '#0F172A' }}>{cat.title}</span>
+                      <span
+                        style={{
+                          fontSize: '0.72rem',
+                          color: '#008A38',
+                          fontWeight: cat.isPremium ? 800 : 700,
+                          backgroundColor: cat.isPremium ? '#ECFDF3' : 'transparent',
+                          padding: cat.isPremium ? '2px 6px' : '0',
+                          borderRadius: '4px',
+                        }}
+                      >
+                        {cat.badge}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px', fontSize: '0.84rem', color: '#334155', fontWeight: 600 }}>
+                      <span>• Alternate Days: <strong>₹{(cat.alternatePrice || 0).toLocaleString('en-IN')}/-</strong></span>
+                      <span>• Daily Training: <strong>₹{(cat.dailyPrice || 0).toLocaleString('en-IN')}/-</strong></span>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Vijaynagar Branch Box */}
-          <div
-            style={{
-              padding: '18px 20px',
-              borderRadius: '16px',
-              backgroundColor: '#F5F7FD',
-              border: '1.5px solid rgba(23, 44, 131, 0.22)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
-              <div style={{ fontWeight: 900, fontSize: '1.05rem', color: '#172C83' }}>
-                Vijaynagar Branch (Krishna Heights)
-              </div>
-              <span style={{ fontSize: '0.72rem', fontWeight: 800, padding: '3px 8px', borderRadius: '6px', backgroundColor: '#EEF2FF', color: '#172C83' }}>
-                Phone: 9172848777
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {(ptRates.branch2?.categories || []).map((cat) => (
-                <div
-                  key={cat.id}
-                  style={{
-                    padding: '12px 14px',
-                    borderRadius: '12px',
-                    backgroundColor: '#FFFFFF',
-                    border: cat.isPremium ? '1.5px solid #172C83' : '1px solid #E0E7FF',
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                    <span style={{ fontWeight: 800, fontSize: '0.9rem', color: '#0F172A' }}>{cat.title}</span>
-                    <span
-                      style={{
-                        fontSize: '0.72rem',
-                        color: '#172C83',
-                        fontWeight: cat.isPremium ? 800 : 700,
-                        backgroundColor: cat.isPremium ? '#EEF2FF' : 'transparent',
-                        padding: cat.isPremium ? '2px 6px' : '0',
-                        borderRadius: '4px',
-                      }}
-                    >
-                      {cat.badge}
-                    </span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px', fontSize: '0.84rem', color: '#334155', fontWeight: 600 }}>
-                    <span>• Alternate Days: <strong>₹{(cat.alternatePrice || 0).toLocaleString('en-IN')}/-</strong></span>
-                    <span>• Daily Training: <strong>₹{(cat.dailyPrice || 0).toLocaleString('en-IN')}/-</strong></span>
-                  </div>
+          {(currentFilter === 'all' || currentFilter === 'branch2' || currentFilter === 'vijaynagar') && (
+            <div
+              style={{
+                padding: '18px 20px',
+                borderRadius: '16px',
+                backgroundColor: '#F5F7FD',
+                border: '1.5px solid rgba(23, 44, 131, 0.22)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
+                <div style={{ fontWeight: 900, fontSize: '1.05rem', color: '#172C83' }}>
+                  Vijaynagar Branch (Krishna Heights)
                 </div>
-              ))}
+                <span style={{ fontSize: '0.72rem', fontWeight: 800, padding: '3px 8px', borderRadius: '6px', backgroundColor: '#EEF2FF', color: '#172C83' }}>
+                  Phone: 9172848777
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {(ptRates.branch2?.categories || []).map((cat) => (
+                  <div
+                    key={cat.id}
+                    style={{
+                      padding: '12px 14px',
+                      borderRadius: '12px',
+                      backgroundColor: '#FFFFFF',
+                      border: cat.isPremium ? '1.5px solid #172C83' : '1px solid #E0E7FF',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                      <span style={{ fontWeight: 800, fontSize: '0.9rem', color: '#0F172A' }}>{cat.title}</span>
+                      <span
+                        style={{
+                          fontSize: '0.72rem',
+                          color: '#172C83',
+                          fontWeight: cat.isPremium ? 800 : 700,
+                          backgroundColor: cat.isPremium ? '#EEF2FF' : 'transparent',
+                          padding: cat.isPremium ? '2px 6px' : '0',
+                          borderRadius: '4px',
+                        }}
+                      >
+                        {cat.badge}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px', fontSize: '0.84rem', color: '#334155', fontWeight: 600 }}>
+                      <span>• Alternate Days: <strong>₹{(cat.alternatePrice || 0).toLocaleString('en-IN')}/-</strong></span>
+                      <span>• Daily Training: <strong>₹{(cat.dailyPrice || 0).toLocaleString('en-IN')}/-</strong></span>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
 
