@@ -15,6 +15,7 @@ import {
   Building2,
   MessageSquare,
   Settings,
+  AlertTriangle,
 } from 'lucide-react';
 import {
   BRANCHES,
@@ -185,6 +186,7 @@ export default function AdminDashboard({ adminInfo: propAdminInfo, onLogout: pro
 
   const activeMembersCount = scopedMembers.filter((m) => m.status === 'Active').length;
   const pendingMembersCount = scopedMembers.filter((m) => m.status === 'Pending').length;
+  const pendingTrainersCount = scopedTrainers.filter((t) => t.status === 'Pending').length;
   const expiringCount = scopedMembers.filter((m) => {
     if (m.status !== 'Active' || !m.expiryDate) return false;
     const diff = Math.ceil(
@@ -213,7 +215,12 @@ export default function AdminDashboard({ adminInfo: propAdminInfo, onLogout: pro
       icon: CreditCard,
       badge: expiringCount > 0 ? `${expiringCount} Due` : null,
     },
-    { id: 'trainers', label: 'Trainer Management', icon: Dumbbell, badge: scopedTrainers.length },
+    {
+      id: 'trainers',
+      label: 'Trainer Management',
+      icon: Dumbbell,
+      badge: pendingTrainersCount > 0 ? `${pendingTrainersCount} Pending` : scopedTrainers.length,
+    },
     {
       id: 'inquiries',
       label: 'Website Inquiries',
@@ -724,30 +731,40 @@ export default function AdminDashboard({ adminInfo: propAdminInfo, onLogout: pro
       </div>
 
       {/* Live Toast Feedback */}
-      {toast && (
-        <div
-          style={{
-            position: 'fixed',
-            bottom: '24px',
-            right: '24px',
-            backgroundColor: '#0F172A',
-            color: '#FFFFFF',
-            padding: '12px 20px',
-            borderRadius: '12px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.25)',
-            zIndex: 2000,
-            borderLeft: '4px solid #00C952',
-            fontSize: '0.88rem',
-            fontWeight: 700,
-          }}
-        >
-          <CheckCircle2 size={18} color="#00C952" />
-          <span>{toast}</span>
-        </div>
-      )}
+      {toast && (() => {
+        const isErrorToast = toast.startsWith('❌') || toast.startsWith('Error') || toast.startsWith('Access denied');
+        const isWarningToast = toast.startsWith('⚠️') || toast.startsWith('Could not');
+        const accentColor = isErrorToast ? '#EF4444' : isWarningToast ? '#F59E0B' : '#00C952';
+        return (
+          <div
+            style={{
+              position: 'fixed',
+              bottom: '24px',
+              right: '24px',
+              backgroundColor: '#0F172A',
+              color: '#FFFFFF',
+              padding: '12px 20px',
+              borderRadius: '12px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              boxShadow: '0 10px 30px rgba(0, 0, 0, 0.25)',
+              zIndex: 4000,
+              borderLeft: `4px solid ${accentColor}`,
+              fontSize: '0.88rem',
+              fontWeight: 700,
+              maxWidth: '420px',
+            }}
+          >
+            {(isErrorToast || isWarningToast) ? (
+              <AlertTriangle size={18} color={accentColor} style={{ flexShrink: 0 }} />
+            ) : (
+              <CheckCircle2 size={18} color="#00C952" style={{ flexShrink: 0 }} />
+            )}
+            <span>{toast}</span>
+          </div>
+        );
+      })()}
 
       <style>{`
         @media (min-width: 992px) {

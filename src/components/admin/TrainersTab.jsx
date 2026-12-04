@@ -20,8 +20,9 @@ import {
   ShieldCheck,
   AlertCircle,
   Sparkles,
+  UserCheck,
 } from 'lucide-react';
-import { saveTrainerToFirestore, deleteTrainerFromFirestore, saveMemberToFirestore } from '../../services/firestoreService';
+import { saveTrainerToFirestore, deleteTrainerFromFirestore, saveMemberToFirestore, syncUserMembershipStatus } from '../../services/firestoreService';
 import { createTrainerAuthAccount } from '../../services/trainerAuthService';
 
 export default function TrainersTab({ trainers, setTrainers, members, setMembers, activeBranchId = 'vishrambag', isSuperAdmin = false, showToast }) {
@@ -329,6 +330,24 @@ export default function TrainersTab({ trainers, setTrainers, members, setMembers
     }
   };
 
+  const handleApproveTrainer = async (trainer) => {
+    try {
+      const approvedTrainer = { ...trainer, status: 'Active' };
+      await saveTrainerToFirestore(approvedTrainer);
+      if (trainer.uid) {
+        await syncUserMembershipStatus(trainer.uid, 'active').catch((err) =>
+          console.warn('User status sync notice:', err.message)
+        );
+      }
+      setTrainers((prev) =>
+        prev.map((t) => (t.id === trainer.id ? approvedTrainer : t))
+      );
+      showToast?.(`Approved trainer ${trainer.name} — App login activated!`);
+    } catch (err) {
+      showToast?.(`❌ Failed to approve trainer: ${err?.message || 'Please check connection/permissions.'}`);
+    }
+  };
+
   return (
     <div>
       {/* Header Row */}
@@ -501,6 +520,11 @@ export default function TrainersTab({ trainers, setTrainers, members, setMembers
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', backgroundColor: '#EFF6FF', color: '#2563EB', padding: '4px 9px', borderRadius: '8px', fontWeight: 800 }}>
                     <ShieldCheck size={12} /> Trainer Role
                   </span>
+                  {t.status === 'Pending' && (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', backgroundColor: '#FEF3C7', color: '#B45309', padding: '4px 9px', borderRadius: '8px', fontWeight: 800 }}>
+                      Pending Approval
+                    </span>
+                  )}
                 </div>
 
                 {/* Schedule Preview */}
@@ -526,6 +550,32 @@ export default function TrainersTab({ trainers, setTrainers, members, setMembers
                   </div>
                 </div>
               </div>
+
+              {/* Approve Pending Trainer Account (if self-registered from Android App) */}
+              {t.status === 'Pending' && (
+                <button
+                  onClick={() => handleApproveTrainer(t)}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    marginBottom: '10px',
+                    borderRadius: '10px',
+                    background: 'linear-gradient(135deg, #00D256 0%, #008A37 100%)',
+                    color: '#FFFFFF',
+                    fontSize: '0.82rem',
+                    fontWeight: 800,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    border: 'none',
+                    cursor: 'pointer',
+                    boxShadow: '0 4px 12px rgba(0, 184, 74, 0.22)',
+                  }}
+                >
+                  <UserCheck size={15} /> <span>Approve Trainer Account</span>
+                </button>
+              )}
 
               {/* Action Buttons */}
               <div className="trainer-card-actions" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr auto', gap: '6px', borderTop: '1px solid #F1F5F9', paddingTop: '14px' }}>

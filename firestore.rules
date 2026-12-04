@@ -23,16 +23,22 @@ service cloud.firestore {
 
     // 1. Trainers collection
     // Admins can create, read, update, delete trainers.
-    // Trainers can read all trainers and update their own permitted profile fields.
+    // Self-registered trainers from Android can create their own Pending record; status can only be changed by Admin.
     match /trainers/{trainerId} {
       allow read: if isAuthenticated();
-      allow create, delete: if isAdmin();
+      allow create: if isAdmin() || (
+        isAuthenticated() &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.status == 'Pending'
+      );
       allow update: if isAdmin() || (
         isAuthenticated() && (
           resource.data.uid == request.auth.uid ||
           resource.data.email == request.auth.token.email
-        )
+        ) &&
+        request.resource.data.status == resource.data.status
       );
+      allow delete: if isAdmin();
     }
 
     // 2. Members collection
@@ -128,6 +134,12 @@ service cloud.firestore {
     match /workout_videos/{videoId} {
       allow read: if isAuthenticated();
       allow write: if isAdmin();
+    }
+
+    // 13. Trainer-assigned Member Workouts
+    match /member_workouts/{memberId} {
+      allow read, create, update: if isAuthenticated();
+      allow delete: if isAdmin();
     }
   }
 }

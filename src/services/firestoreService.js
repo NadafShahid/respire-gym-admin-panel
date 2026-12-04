@@ -282,10 +282,13 @@ export async function saveMemberToFirestore(member, existingMembers = []) {
   }
 
   const memberRef = doc(db, 'members', member.id);
+  const sanitizedMember = Object.fromEntries(
+    Object.entries(member).filter(([, v]) => v !== undefined)
+  );
   await setDoc(
     memberRef,
     {
-      ...member,
+      ...sanitizedMember,
       updatedAt: serverTimestamp(),
     },
     { merge: true }
@@ -489,6 +492,32 @@ export async function syncUserMembershipStatus(uid, status) {
     userRef,
     {
       membershipStatus: String(status).toLowerCase(),
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  );
+}
+
+/**
+ * Syncs an Admin-created member profile onto the Android app `users/{uid}` document
+ * so Firebase Auth login immediately resolves the member role & active status.
+ */
+export async function syncAdminCreatedMemberUserDoc(uid, member) {
+  if (!uid || !member) return;
+  const userRef = doc(db, 'users', uid);
+  await setDoc(
+    userRef,
+    {
+      uid,
+      memberDocId: member.id,
+      branchId: member.branchId || 'vishrambag',
+      name: member.name || '',
+      email: (member.email || '').trim().toLowerCase(),
+      phone: member.phone || '',
+      role: 'member',
+      membershipStatus: 'active',
+      planName: member.planName || '',
+      assignedTrainerId: member.trainerId || null,
       updatedAt: serverTimestamp(),
     },
     { merge: true }

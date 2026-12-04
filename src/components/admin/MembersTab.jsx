@@ -15,8 +15,11 @@ import {
   Award,
   CheckCircle2,
   Trash2,
+  AlertCircle,
+  EyeOff,
 } from 'lucide-react';
-import { saveMemberToFirestore, updateMemberStatusInFirestore, deleteMemberFromFirestore, deduplicateById, syncUserMembershipStatus } from '../../services/firestoreService';
+import { saveMemberToFirestore, updateMemberStatusInFirestore, deleteMemberFromFirestore, deduplicateById, syncUserMembershipStatus, syncAdminCreatedMemberUserDoc } from '../../services/firestoreService';
+import { createMemberAuthAccount } from '../../services/memberAuthService';
 
 function getDaysRemaining(expiryDate) {
   if (!expiryDate) return null;
@@ -57,6 +60,9 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
   const [editingMember, setEditingMember] = useState(null);
   const [viewingMember, setViewingMember] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [formError, setFormError] = useState('');
+  const formScrollRef = useRef(null);
 
   const defaultBranch = activeBranchId === 'all' ? 'vishrambag' : activeBranchId;
 
@@ -84,6 +90,8 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
     name: '',
     phone: '',
     email: '',
+    password: '',
+    confirmPassword: '',
     gender: 'Male',
     age: 25,
     planId: '',
@@ -110,6 +118,8 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
 
   const openAddModal = () => {
     setEditingMember(null);
+    setFormError('');
+    setShowPassword(false);
     const targetBranch = activeBranchId === 'all' ? 'vishrambag' : activeBranchId;
     const branchPlans = getBranchPlans(targetBranch);
     const branchTrainers = getBranchTrainers(targetBranch);
@@ -131,21 +141,33 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
 
   const openEditModal = (m) => {
     setEditingMember(m);
+    setFormError('');
+    setShowPassword(false);
+    const memberBranch = m.branchId || defaultBranch;
+    const branchPlans = getBranchPlans(memberBranch);
+    const matchedPlan =
+      branchPlans.find((p) => p.id === m.planId || p.name === m.planName) ||
+      branchPlans[0] ||
+      plans[0];
+    const safeJoinDate = m.joinDate || new Date().toISOString().split('T')[0];
+
     setForm({
-      branchId: m.branchId || defaultBranch,
-      name: m.name,
-      phone: m.phone,
-      email: m.email,
-      gender: m.gender,
-      age: m.age,
-      planId: m.planId,
+      branchId: memberBranch,
+      name: m.name || '',
+      phone: m.phone || '',
+      email: m.email || '',
+      password: '',
+      confirmPassword: '',
+      gender: m.gender || 'Male',
+      age: m.age !== undefined && m.age !== null && m.age !== '' ? m.age : 25,
+      planId: m.planId || matchedPlan?.id || '',
       trainerId: m.trainerId || '',
       specialTraining: m.specialTraining || 'none',
       specialTrainingLabel: m.specialTrainingLabel || '',
-      joinDate: m.joinDate,
-      expiryDate: m.expiryDate,
-      program: m.program,
-      addOns: m.addOns || [],
+      joinDate: safeJoinDate,
+      expiryDate: m.expiryDate || addMonths(safeJoinDate, matchedPlan?.durationMonths || 1),
+      program: m.program || 'Beginner',
+      addOns: Array.isArray(m.addOns) ? m.addOns : [],
       weight: m.bodyMetrics?.weight || '',
       bodyFat: m.bodyMetrics?.bodyFat || '',
       bmi: m.bodyMetrics?.bmi || '',
@@ -220,14 +242,81 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
     e.preventDefault();
     if (isSaving) return; // Prevent double click / duplicate creation
 
+    setFormError('');
+
+    const cleanName = (form.name || '').trim();
+    const cleanPhoneInput = (form.phone || '').trim();
+    const cleanEmail = (form.email || '').trim().toLowerCase();
+
+    if (!cleanName) {
+      const msg = 'Please enter the member full name.';
+      setFormError(msg);
+      showToast(`⚠️ ${msg}`);
+      if (formScrollRef.current) formScrollRef.current.scrollTop = 0;
+      return;
+    }
+
+    if (!cleanPhoneInput) {
+      const msg = 'Please enter a valid mobile number.';
+      setFormError(msg);
+      showToast(`⚠️ ${msg}`);
+      if (formScrollRef.current) formScrollRef.current.scrollTop = 0;
+      return;
+    }
+
     // Duplicate check on phone number
-    if (form.phone) {
-      const cleanPhone = form.phone.replace(/\D/g, '');
+    const cleanPhone = cleanPhoneInput.replace(/\D/g, '');
+    if (cleanPhone) {
       const duplicate = members.find(
         (m) => (!editingMember || m.id !== editingMember.id) && m.phone && m.phone.replace(/\D/g, '') === cleanPhone
       );
       if (duplicate) {
-        showToast(`⚠️ Member already exists with this phone: ${duplicate.name} (${duplicate.id})`);
+        const msg = `Member "${duplicate.name}" (${duplicate.id}) already exists with phone ${cleanPhoneInput}. Please use a different mobile number.`;
+        setFormError(msg);
+        showToast(`⚠️ ${msg}`);
+        if (formScrollRef.current) formScrollRef.current.scrollTop = 0;
+        return;
+      }
+    }
+
+    // Duplicate check on email (prevents duplicate App logins)
+    if (cleanEmail) {
+      const duplicateEmail = members.find(
+        (m) => (!editingMember || m.id !== editingMember.id) && m.email && m.email.trim().toLowerCase() === cleanEmail
+      );
+      if (duplicateEmail) {
+        const msg = `Member "${duplicateEmail.name}" (${duplicateEmail.id}) already exists with email ${cleanEmail}. Please use a different email.`;
+        setFormError(msg);
+        showToast(`⚠️ ${msg}`);
+        if (formScrollRef.current) formScrollRef.current.scrollTop = 0;
+        return;
+      }
+    }
+
+    // Validate email & password when creating a new member (needed for Mobile App login)
+    if (!editingMember) {
+      if (!cleanEmail || !cleanEmail.includes('@')) {
+        const msg = 'Please enter a valid email address for member app login.';
+        setFormError(msg);
+        showToast(`⚠️ ${msg}`);
+        if (formScrollRef.current) formScrollRef.current.scrollTop = 0;
+        return;
+      }
+
+      const trimmedPassword = (form.password || '').trim();
+      if (!trimmedPassword || trimmedPassword.length < 6) {
+        const msg = 'Password must be at least 6 characters long.';
+        setFormError(msg);
+        showToast(`⚠️ ${msg}`);
+        if (formScrollRef.current) formScrollRef.current.scrollTop = 0;
+        return;
+      }
+
+      if (form.password !== form.confirmPassword) {
+        const msg = 'Password and Confirm Password do not match.';
+        setFormError(msg);
+        showToast(`⚠️ ${msg}`);
+        if (formScrollRef.current) formScrollRef.current.scrollTop = 0;
         return;
       }
     }
@@ -239,39 +328,47 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
       if (editingMember) {
         const updatedMember = {
           ...editingMember,
-          branchId: form.branchId || editingMember.branchId,
-          name: form.name,
-          phone: form.phone,
-          email: form.email,
-          gender: form.gender,
-          age: Number(form.age),
-          planId: form.planId,
-          planName: selectedPlan ? selectedPlan.name : editingMember.planName,
-          trainerId: form.trainerId,
+          branchId: form.branchId || editingMember.branchId || defaultBranch,
+          name: cleanName,
+          phone: cleanPhoneInput,
+          email: cleanEmail,
+          gender: form.gender || 'Male',
+          age: Number(form.age) || 25,
+          planId: form.planId || selectedPlan?.id || '',
+          planName: selectedPlan ? selectedPlan.name : (editingMember.planName || '1 Month Membership'),
+          trainerId: form.trainerId || '',
           specialTraining: form.specialTraining || 'none',
           specialTrainingLabel: form.specialTrainingLabel || '',
-          joinDate: form.joinDate,
-          expiryDate: form.expiryDate,
-          program: form.program,
-          addOns: form.addOns,
-          bodyMetrics: { weight: form.weight, bodyFat: form.bodyFat, bmi: form.bmi },
+          joinDate: form.joinDate || '',
+          expiryDate: form.expiryDate || '',
+          program: form.program || 'Beginner',
+          addOns: Array.isArray(form.addOns) ? form.addOns : [],
+          bodyMetrics: {
+            weight: form.weight || '',
+            bodyFat: form.bodyFat || '',
+            bmi: form.bmi || '',
+          },
         };
 
-        await saveMemberToFirestore(updatedMember, members).catch((err) =>
-          console.warn('Firestore member update notice:', err.message)
-        );
+        await saveMemberToFirestore(updatedMember, members);
 
         setMembers((prev) => prev.map((m) => (m.id === editingMember.id ? updatedMember : m)));
-        showToast(`Updated profile for ${form.name}`);
+        showToast(`Updated profile for ${cleanName}`);
       } else {
+        // 1. Create Firebase Auth account using isolated secondary app (Admin session stays intact)
+        const authUser = await createMemberAuthAccount(cleanEmail, form.password);
+
+        // 2. Build Firestore member record (NEVER store plaintext password in Firestore)
         const prefix = form.branchId === 'branch2' ? 'RF-2' : 'RF-1';
         const uniqueId = `${prefix}-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 5).toUpperCase()}`;
         const newMember = {
           id: uniqueId,
+          uid: authUser.uid,
+          role: 'member',
           branchId: form.branchId || defaultBranch,
-          name: form.name,
-          phone: form.phone,
-          email: form.email,
+          name: cleanName,
+          phone: cleanPhoneInput,
+          email: cleanEmail,
           gender: form.gender,
           age: Number(form.age),
           planId: form.planId,
@@ -288,14 +385,20 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
           reminderSentAt: null,
         };
 
-        await saveMemberToFirestore(newMember, members).catch((err) =>
-          console.warn('Firestore member insert notice:', err.message)
+        await saveMemberToFirestore(newMember, members);
+        await syncAdminCreatedMemberUserDoc(authUser.uid, newMember).catch((err) =>
+          console.warn('User profile sync notice:', err.message)
         );
 
-        setMembers((prev) => [newMember, ...prev]);
-        showToast(`Registered new member ${form.name} (${newMember.id})`);
+        setMembers((prev) => [newMember, ...prev.filter((m) => m.id !== newMember.id)]);
+        showToast(`Registered new member ${cleanName} (${newMember.id}) — App login ready!`);
       }
       setIsFormOpen(false);
+    } catch (err) {
+      const errMsg = err?.message || 'Failed to save member to Firebase. Please check your connection/permissions and try again.';
+      setFormError(errMsg);
+      showToast(`❌ ${errMsg}`);
+      if (formScrollRef.current) formScrollRef.current.scrollTop = 0;
     } finally {
       setIsSaving(false);
     }
@@ -314,51 +417,51 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
   };
 
   const toggleMemberStatus = async (member) => {
-    if (member.status === 'Pending') {
-      const todayStr = new Date().toISOString().split('T')[0];
-      const nextJoinDate = member.joinDate || todayStr;
-      const nextExpiryDate = member.expiryDate || addMonths(nextJoinDate, 1);
-      const nextPlanName =
-        !member.planName || member.planName === 'Pending Approval'
-          ? '1 Month Membership'
-          : member.planName;
+    try {
+      if (member.status === 'Pending') {
+        const todayStr = new Date().toISOString().split('T')[0];
+        const nextJoinDate = member.joinDate || todayStr;
+        const nextExpiryDate = member.expiryDate || addMonths(nextJoinDate, 1);
+        const nextPlanName =
+          !member.planName || member.planName === 'Pending Approval'
+            ? '1 Month Membership'
+            : member.planName;
 
-      const approvedMember = {
-        ...member,
-        status: 'Active',
-        joinDate: nextJoinDate,
-        expiryDate: nextExpiryDate,
-        planName: nextPlanName,
-      };
+        const approvedMember = {
+          ...member,
+          status: 'Active',
+          joinDate: nextJoinDate,
+          expiryDate: nextExpiryDate,
+          planName: nextPlanName,
+        };
 
-      await saveMemberToFirestore(approvedMember, members).catch((err) =>
-        console.warn('Firestore member approval notice:', err.message)
-      );
-      if (member.uid) {
-        await syncUserMembershipStatus(member.uid, 'active').catch((err) =>
-          console.warn('User status sync notice:', err.message)
+        await saveMemberToFirestore(approvedMember, members);
+        if (member.uid) {
+          await syncUserMembershipStatus(member.uid, 'active').catch((err) =>
+            console.warn('User status sync notice:', err.message)
+          );
+        }
+
+        setMembers((prev) =>
+          prev.map((m) => (m.id === member.id ? approvedMember : m))
         );
+        showToast(`Approved member ${member.name}`);
+        return;
       }
 
-      setMembers((prev) =>
-        prev.map((m) => (m.id === member.id ? approvedMember : m))
-      );
-      showToast(`Approved member ${member.name}`);
-      return;
+      const nextStatus = member.status === 'Active' ? 'Deactivated' : 'Active';
+      await updateMemberStatusInFirestore(member.id, nextStatus);
+      if (member.uid) {
+        await syncUserMembershipStatus(
+          member.uid,
+          nextStatus === 'Active' ? 'active' : 'inactive'
+        ).catch((err) => console.warn('User status sync notice:', err.message));
+      }
+      setMembers((prev) => prev.map((m) => (m.id === member.id ? { ...m, status: nextStatus } : m)));
+      showToast(`${member.name} account ${nextStatus === 'Active' ? 'reactivated' : 'deactivated'}`);
+    } catch (err) {
+      showToast(`❌ Failed to update member status: ${err?.message || 'Please check your connection/permissions.'}`);
     }
-
-    const nextStatus = member.status === 'Active' ? 'Deactivated' : 'Active';
-    await updateMemberStatusInFirestore(member.id, nextStatus).catch((err) =>
-      console.warn('Firestore member status notice:', err.message)
-    );
-    if (member.uid) {
-      await syncUserMembershipStatus(
-        member.uid,
-        nextStatus === 'Active' ? 'active' : 'inactive'
-      ).catch((err) => console.warn('User status sync notice:', err.message));
-    }
-    setMembers((prev) => prev.map((m) => (m.id === member.id ? { ...m, status: nextStatus } : m)));
-    showToast(`${member.name} account ${nextStatus === 'Active' ? 'reactivated' : 'deactivated'}`);
   };
 
   const getTrainerName = (trainerId) => {
@@ -871,7 +974,28 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
               </button>
             </div>
 
-            <form onSubmit={handleSave} style={{ padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: '14px', flex: 1, overflowY: 'auto' }}>
+            <form ref={formScrollRef} onSubmit={handleSave} style={{ padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: '14px', flex: 1, overflowY: 'auto' }}>
+              {formError && (
+                <div
+                  role="alert"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: '10px',
+                    padding: '12px 14px',
+                    borderRadius: '11px',
+                    backgroundColor: '#FEF2F2',
+                    border: '1.5px solid #FCA5A5',
+                    color: '#991B1B',
+                    fontSize: '0.84rem',
+                    fontWeight: 700,
+                    lineHeight: 1.4,
+                  }}
+                >
+                  <AlertCircle size={18} color="#DC2626" style={{ flexShrink: 0, marginTop: '1px' }} />
+                  <span>{formError}</span>
+                </div>
+              )}
               {isSuperAdmin && (
                 <div>
                   <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 800, color: '#475569', marginBottom: '5px' }}>BRANCH *</label>
@@ -910,9 +1034,12 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
 
               <div className="admin-form-grid-3" style={{ display: 'grid', gridTemplateColumns: '1.4fr 0.8fr 0.6fr', gap: '12px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 800, color: '#475569', marginBottom: '5px' }}>EMAIL</label>
+                  <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 800, color: '#475569', marginBottom: '5px' }}>
+                    {editingMember ? 'EMAIL' : 'EMAIL *'}
+                  </label>
                   <input
                     type="email"
+                    required={!editingMember}
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
                     placeholder="member@email.com"
@@ -943,6 +1070,48 @@ export default function MembersTab({ members, setMembers, plans, trainers, activ
                   />
                 </div>
               </div>
+
+              {/* Password Fields (Only for New Member creation — Mobile App Login) */}
+              {!editingMember && (
+                <div className="admin-form-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', padding: '12px', backgroundColor: '#F0FDF4', borderRadius: '12px', border: '1px solid #BBF7D0' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 800, color: '#166534', marginBottom: '4px' }}>
+                      PASSWORD (MIN 6 CHARS) *
+                    </label>
+                    <div style={{ position: 'relative' }}>
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        value={form.password}
+                        onChange={(e) => setForm({ ...form, password: e.target.value })}
+                        placeholder="Create app password"
+                        style={{ width: '100%', padding: '9px 34px 9px 10px', borderRadius: '8px', border: '1.5px solid #86EFAC', fontSize: '0.84rem', boxSizing: 'border-box' }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#166534', cursor: 'pointer', padding: 0 }}
+                      >
+                        {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 800, color: '#166534', marginBottom: '4px' }}>
+                      CONFIRM PASSWORD *
+                    </label>
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      value={form.confirmPassword}
+                      onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
+                      placeholder="Repeat password"
+                      style={{ width: '100%', padding: '9px 10px', borderRadius: '8px', border: '1.5px solid #86EFAC', fontSize: '0.84rem', boxSizing: 'border-box' }}
+                    />
+                  </div>
+                </div>
+              )}
 
               <div className="admin-form-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
